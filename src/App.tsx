@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppData, Entry } from './logic/budget';
+import { applyCarry, undoCarry, type CarryChoice } from './logic/carry';
 import { monthOf } from './logic/dates';
 import { Analysis } from './ui/Analysis';
 import { DataManager } from './ui/DataManager';
@@ -132,6 +133,13 @@ export function App() {
     );
   }
 
+  async function carryOver(from: string, choice: CarryChoice, amount: number) {
+    finishTyping();
+    if (!(await update((d) => applyCarry(d, from, choice, amount)))) return;
+    const text = { savings: '저축에 더했습니다.', reserve: '예비비에 더했습니다.', keep: '그대로 두었습니다.' }[choice];
+    notify(`${Number(from.slice(5))}월에 남은 돈을 ${text}`, () => update((d) => undoCarry(d, from)));
+  }
+
   const openAdd = (date?: string) => {
     finishTyping();
     setEditing({ date });
@@ -187,7 +195,9 @@ export function App() {
         {(tab === 'home' || tab === 'history' || (tab === 'analysis' && analysisView === 'month')) && (
           <MonthNav month={month} current={current} rule={data.period} onChange={changeMonth} />
         )}
-        {tab === 'home' && <Home data={data} month={month} today={today} onSetUp={() => openTab('settings')} />}
+        {tab === 'home' && (
+          <Home data={data} month={month} today={today} onSetUp={() => openTab('settings')} onCarry={carryOver} />
+        )}
         {tab === 'history' && (
           <History key={month} data={data} month={month} today={today} onEdit={openEdit} onAdd={openAdd} />
         )}

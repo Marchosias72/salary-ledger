@@ -106,6 +106,9 @@ export function parseAppData(v: unknown): AppData {
   const incomes = rawIncomes.map(parseIncome);
   check(uniqueIds(incomes), '수입 기록');
 
+  const kept = v.carryKept ?? {};
+  check(isObj(kept) && Object.entries(kept).every(([m, on]) => isValidMonth(m) && on === true), '남은 돈 기록');
+
   return {
     version: 2,
     period: { payDay: payDay as number, adjust },
@@ -113,6 +116,7 @@ export function parseAppData(v: unknown): AppData {
     plans,
     expenses,
     incomes,
+    ...(Object.keys(kept).length > 0 && { carryKept: kept as Record<string, true> }),
   };
 }
 

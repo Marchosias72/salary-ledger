@@ -54,6 +54,8 @@ export type AppData = {
   plans: Record<string, Plan>;
   expenses: Expense[];
   incomes: Income[];
+  /** 남은 돈을 넘기지 않고 그대로 두기로 한 달 */
+  carryKept?: Record<string, true>;
 };
 
 export type Status = '초과' | '자동 반영' | '주의' | '여유';

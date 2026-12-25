@@ -1,8 +1,15 @@
 import { monthLabel, won } from '../format';
 import { monthlyHistory, type AppData } from '../logic/budget';
+import { carriedFrom, carriedInto } from '../logic/carry';
+import { monthOf } from '../logic/dates';
+import { USE_NAMES } from './incomeUse';
 
 export function Records({ data, today, onOpen }: { data: AppData; today: string; onOpen: (month: string) => void }) {
-  const rows = monthlyHistory(data, today);
+  const rows = monthlyHistory(data, today).map((r) => ({
+    ...r,
+    from: carriedInto(data, r.month)?.amount ?? 0,
+    to: carriedFrom(data, r.month),
+  }));
   return (
     <>
       <section className="hero">
@@ -28,7 +35,7 @@ export function Records({ data, today, onOpen }: { data: AppData; today: string;
               </div>
               <div>
                 <dt>추가 수입</dt>
-                <dd className="income">{won(r.extraIncome)}</dd>
+                <dd className="income">{won(r.extraIncome - r.from)}</dd>
               </div>
               <div>
                 <dt>쓴 돈</dt>
@@ -47,6 +54,13 @@ export function Records({ data, today, onOpen }: { data: AppData; today: string;
                 <dd>{won(r.cumulativeSaved)}</dd>
               </div>
             </dl>
+            {r.from > 0 && <p className="detail">들어온 돈에 지난달 남은 돈 {won(r.from)}이 들어 있습니다.</p>}
+            {r.to && (
+              <p className="detail">
+                남은 돈 중 {won(r.to.amount)}을 {Number(monthOf(r.to.date, data.period).slice(5))}월 {USE_NAMES[r.to.use]}에
+                더했습니다.
+              </p>
+            )}
           </li>
         ))}
       </ul>

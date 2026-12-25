@@ -126,6 +126,7 @@ select, .field input {
 .records dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
 .records dt { font-size: 0.8125rem; color: var(--muted); }
 .records dd { font-weight: 600; }
+.records .detail { margin-top: 8px; }
 
 .settings > li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; }
 .settings > li > :first-child { flex: 1; min-width: 0; }
@@ -306,6 +307,10 @@ circle[class*='slice-'] { stroke: currentColor; }
 .slice-8 { color: var(--slice-8); }
 .slice-rest { color: var(--auto-fill); }
 @media (prefers-reduced-motion: reduce) { .donut circle { transition: none; } }
+
+/* 지난달 남은 돈을 넘기는 칸 */
+.carry { padding: 14px 16px; border-radius: 16px; background: var(--surface); }
+.carry .hint:last-child { margin: 10px 0 0; }
 
 /* 어느 화면에서나 수입은 초록, 지출은 일반 글자색 */
 .income { color: var(--accent); }

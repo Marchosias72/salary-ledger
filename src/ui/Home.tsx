@@ -1,13 +1,17 @@
 import { dayLabel, monthLabel, shortDay, won } from '../format';
 import { FOOD_ID, summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
+import { carriedInto, pendingCarry, type CarryChoice } from '../logic/carry';
 import { periodOf } from '../logic/dates';
 import { Bar } from './Bar';
+import { CarryOver } from './CarryOver';
 
 const STATUS_CLASS = { 초과: 'over', '자동 반영': 'auto', 주의: 'warn', 여유: 'ok' } as const;
 
 const leftText = (left: number) => (left < 0 ? `${won(-left)} 초과` : `${won(left)} 남음`);
 
-function CategoryRow({ row, extra }: { row: CategorySummary; extra: number }) {
+type RowProps = { row: CategorySummary; extra: number; /** extra 중 지난달에서 넘어온 돈 */ carried: number };
+
+function CategoryRow({ row, extra, carried }: RowProps) {
   const tone = STATUS_CLASS[row.status];
   return (
     <li className="category">
@@ -22,16 +26,31 @@ function CategoryRow({ row, extra }: { row: CategorySummary; extra: number }) {
       <p className="detail">
         {won(row.spent)} 씀 / 예산 {won(row.budget)}
         {row.overridden && ' · 직접 적은 금액'}
-        {extra > 0 && ` · 추가 수입 ${won(extra)} 포함`}
+        {carried > 0 && ` · 지난달 남은 돈 ${won(carried)} 포함`}
+        {extra > carried && ` · 추가 수입 ${won(extra - carried)} 포함`}
       </p>
     </li>
   );
 }
 
-type Props = { data: AppData; month: string; today: string; onSetUp: () => void };
+type Props = {
+  data: AppData;
+  month: string;
+  today: string;
+  onSetUp: () => void;
+  onCarry: (from: string, choice: CarryChoice, amount: number) => void;
+};
 
-export function Home({ data, month, today, onSetUp }: Props) {
+export function Home({ data, month, today, onSetUp, onCarry }: Props) {
   const s = summarizeMonth(data, month, today);
+  const pending = s.position === 'current' ? pendingCarry(data, today) : null;
+  const carried = carriedInto(data, month);
+  const carriedAmount = carried?.amount ?? 0;
+  const carriedTo = ({ category }: CategorySummary) => {
+    if (carried?.use === 'reserve') return category.budget === 'remainder' ? carriedAmount : 0;
+    if (carried?.use === 'savings') return category.isSavings ? carriedAmount : 0;
+    return category.id === FOOD_ID ? carriedAmount : 0;
+  };
   const extraOf = ({ category }: CategorySummary) => {
     if (category.budget === 'remainder') return s.extra.reserve;
     if (category.isSavings) return s.extra.savings;
@@ -54,6 +73,14 @@ export function Home({ data, month, today, onSetUp }: Props) {
           예산 합계가 들어온 돈보다 {won(-s.categories.find((c) => c.category.budget === 'remainder')!.budget)} 많습니다.
           설정에서 예산을 줄여 주세요.
         </p>
+      )}
+
+      {pending && (
+        <CarryOver
+          key={`${pending.month} ${pending.amount}`}
+          {...pending}
+          onChoose={(choice, amount) => onCarry(pending.month, choice, amount)}
+        />
       )}
 
       <section className="hero" aria-label="식비 요약">
@@ -145,7 +172,10 @@ export function Home({ data, month, today, onSetUp }: Props) {
         <div>
           <dt>들어온 돈</dt>
           <dd className="income">{won(s.net + s.extraIncome)}</dd>
-          {s.extraIncome > 0 && <dd className="detail income">추가 수입 +{won(s.extraIncome)}</dd>}
+          {carriedAmount > 0 && <dd className="detail income">지난달 남은 돈 +{won(carriedAmount)}</dd>}
+          {s.extraIncome > carriedAmount && (
+            <dd className="detail income">추가 수입 +{won(s.extraIncome - carriedAmount)}</dd>
+          )}
         </div>
         <div>
           <dt>쓴 돈 (저축 제외)</dt>
@@ -175,6 +205,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
               key={row.category.id}
               row={row}
               extra={extraOf(row)}
+              carried={carriedTo(row)}
             />
           ))}
         </ul>
