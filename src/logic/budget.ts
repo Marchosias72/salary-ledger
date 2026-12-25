@@ -83,15 +83,20 @@ export type MonthSummary = {
   livingBudget: number;
   livingSpent: number;
   livingLeft: number;
-  /** 첫 화면의 기준이 되는 남은 식비 */
+  /** 그 달에 남은 식비 */
   foodLeft: number;
   /** 지난달이면 null */
   daysLeft: number | null;
-  /** 남은 식비를 남은 일수로 나눈 금액. 지난달이면 null */
+  /**
+   * 하루 쓸 수 있는 식비. 이번 달은 이번 주에 남은 식비를 일요일까지 나눈 금액,
+   * 앞으로 올 달은 식비 예산을 그 달 일수로 나눈 금액, 지난달은 null
+   */
   dailyAllowance: number | null;
   /** 한 주 식비 한도와 이번 주에 쓴 식비 */
   weeklyLimit: number;
   weekSpent: number;
+  /** 이번 달을 볼 때만 있다. capped면 이달 남은 식비가 주간 한도보다 적어 그 금액에 맞춘 것 */
+  week: { left: number; daysLeft: number; capped: boolean } | null;
   /** 생활·여가비와 예비비를 합친 금액. 식비 말고 자유롭게 쓸 수 있는 돈 */
   flexible: { budget: number; spent: number; left: number; parts: CategorySummary[] };
   spent: number;
@@ -242,6 +247,15 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
       .map((e) => e.amount),
   );
 
+  const weeklyLimit = Math.round(((food?.budget ?? 0) * 7) / period.days / 100) * 100;
+  const weekRoom = weeklyLimit - weekSpent;
+  const capped = weekRoom > 0 && foodLeft < weekRoom;
+  const thisWeek =
+    position === 'current'
+      ? { left: capped ? Math.max(0, foodLeft) : weekRoom, daysLeft: daysBetween(today, week.end) + 1, capped }
+      : null;
+  const perDay = (left: number, days: number) => Math.max(0, Math.floor(left / days / 100) * 100);
+
   const net = netIncome(plan.income);
   const saved = sum(categories.filter((c) => c.category.isSavings).map((c) => c.spent));
   const spent = sum(categories.filter((c) => !c.category.isSavings).map((c) => c.spent));
@@ -260,9 +274,14 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
     livingLeft,
     foodLeft,
     daysLeft,
-    dailyAllowance: daysLeft === null ? null : Math.max(0, Math.floor(foodLeft / daysLeft / 100) * 100),
-    weeklyLimit: Math.round(((food?.budget ?? 0) * 7) / period.days / 100) * 100,
+    dailyAllowance: thisWeek
+      ? perDay(thisWeek.left, thisWeek.daysLeft)
+      : daysLeft === null
+        ? null
+        : perDay(foodLeft, daysLeft),
+    weeklyLimit,
     weekSpent,
+    week: thisWeek,
     flexible,
     spent,
     saved,

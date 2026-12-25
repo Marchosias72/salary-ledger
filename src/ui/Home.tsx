@@ -57,19 +57,33 @@ export function Home({ data, month, today, onSetUp }: Props) {
       )}
 
       <section className="hero" aria-label="식비 요약">
-        <div>
-          <h2>{s.foodLeft < 0 ? '넘긴 식비' : '남은 식비'}</h2>
-          <p className={`big ${s.foodLeft < 0 ? 'negative' : ''}`}>{won(Math.abs(s.foodLeft))}</p>
-          {s.extra.living > 0 && <p className="detail">추가 수입 {won(s.extra.living)} 포함</p>}
-        </div>
+        {s.week ? (
+          <div>
+            <h2>{s.week.left < 0 ? '이번 주 넘긴 식비' : '이번 주 남은 식비'}</h2>
+            <p className={`big ${s.week.left < 0 ? 'negative' : ''}`}>{won(Math.abs(s.week.left))}</p>
+            {s.week.capped && <p className="detail">이달 남은 식비에 맞춘 금액입니다.</p>}
+          </div>
+        ) : (
+          <div>
+            <h2>{s.foodLeft < 0 ? '넘긴 식비' : '남은 식비'}</h2>
+            <p className={`big ${s.foodLeft < 0 ? 'negative' : ''}`}>{won(Math.abs(s.foodLeft))}</p>
+          </div>
+        )}
         {s.dailyAllowance !== null && (
           <div>
             <h2>하루 쓸 수 있는 식비</h2>
             <p className="big">{won(s.dailyAllowance)}</p>
             <p className="detail">
-              {s.position === 'current' ? `오늘 포함 ${s.daysLeft}일 남음` : `${s.daysLeft}일 동안`}
+              {s.week ? `오늘부터 일요일까지 ${s.week.daysLeft}일` : `${s.daysLeft}일 동안`}
             </p>
           </div>
+        )}
+        {(s.week || s.extra.living > 0) && (
+          <p className="detail hero-month">
+            {s.week && `이달 식비 ${leftText(s.foodLeft)}`}
+            {s.week && s.extra.living > 0 && ' · '}
+            {s.extra.living > 0 && `추가 수입 ${won(s.extra.living)} 포함`}
+          </p>
         )}
       </section>
 
