@@ -125,6 +125,23 @@ describe('월급날(25일) 시작', () => {
   });
 });
 
+describe('생활·여가비 + 예비비', () => {
+  it('두 항목을 합치고, 한쪽이 넘으면 다른 쪽에서 메운다', () => {
+    // 생활·여가비 223,450 / 예비비 281,050
+    const data = withRecords(createInitialData(), [
+      [TODAY, 'leisure', 250_000],
+      [TODAY, 'reserve', 10_000],
+      [TODAY, 'food', 99_000],
+    ]);
+    const { flexible } = summarizeMonth(data, '2026-12', TODAY);
+    expect(flexible).toMatchObject({ budget: 504_500, spent: 260_000, left: 244_500 });
+    expect(flexible.parts.map((p) => [p.category.id, p.left])).toEqual([
+      ['leisure', -26_550],
+      ['reserve', 271_050],
+    ]);
+  });
+});
+
 describe('상태 경계', () => {
   const status = (amount: number) =>
     find(summarizeMonth(withRecords(createInitialData(), [[TODAY, 'utilities', amount]]), '2026-12', TODAY), 'utilities')

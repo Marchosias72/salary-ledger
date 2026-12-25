@@ -92,6 +92,8 @@ export type MonthSummary = {
   /** 한 주 식비 한도와 이번 주에 쓴 식비 */
   weeklyLimit: number;
   weekSpent: number;
+  /** 생활·여가비와 예비비를 합친 금액. 식비 말고 자유롭게 쓸 수 있는 돈 */
+  flexible: { budget: number; spent: number; left: number; parts: CategorySummary[] };
   spent: number;
   saved: number;
   /** 실수령액 + 추가 수입 − 쓴 돈 − 저축 */
@@ -99,6 +101,7 @@ export type MonthSummary = {
 };
 
 export const FOOD_ID = 'food';
+const LEISURE_ID = 'leisure';
 
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 
@@ -120,7 +123,7 @@ export function budgetsOf(plan: Plan): Record<string, number> {
 /** 서로 반대로 움직이는 짝: 저축 ↔ 생활·여가비 */
 export function linkedPair(plan: Plan): [savings: Category, leisure: Category] | null {
   const savings = plan.categories.find((c) => c.isSavings && typeof c.budget === 'number');
-  const leisure = plan.categories.find((c) => c.id === 'leisure' && typeof c.budget === 'number');
+  const leisure = plan.categories.find((c) => c.id === LEISURE_ID && typeof c.budget === 'number');
   return savings && leisure ? [savings, leisure] : null;
 }
 
@@ -220,6 +223,14 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
   const food = categories.find((c) => c.category.id === FOOD_ID);
   const foodLeft = food?.left ?? 0;
 
+  const parts = categories.filter((c) => c.category.id === LEISURE_ID || c.category.budget === 'remainder');
+  const flexible = {
+    budget: sum(parts.map((c) => c.budget)),
+    spent: sum(parts.map((c) => c.spent)),
+    left: sum(parts.map((c) => c.left)),
+    parts,
+  };
+
   const position = today > period.end ? 'past' : today < period.start ? 'future' : 'current';
   const daysLeft =
     position === 'past' ? null : position === 'future' ? period.days : daysBetween(today, period.end) + 1;
@@ -252,6 +263,7 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
     dailyAllowance: daysLeft === null ? null : Math.max(0, Math.floor(foodLeft / daysLeft / 100) * 100),
     weeklyLimit: Math.round(((food?.budget ?? 0) * 7) / period.days / 100) * 100,
     weekSpent,
+    flexible,
     spent,
     saved,
     remaining: net + extraIncome - spent - saved,

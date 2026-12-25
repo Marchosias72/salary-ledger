@@ -359,3 +359,6 @@ input[type='range']::-moz-range-thumb {
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 .has-photo main > :first-child { margin-top: 0; }
+.parts { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted); }
+.parts li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.week .line > strong { white-space: nowrap; }

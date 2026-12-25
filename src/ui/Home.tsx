@@ -5,6 +5,8 @@ import { Bar } from './Bar';
 
 const STATUS_CLASS = { 초과: 'over', '자동 반영': 'auto', 주의: 'warn', 여유: 'ok' } as const;
 
+const leftText = (left: number) => (left < 0 ? `${won(-left)} 초과` : `${won(left)} 남음`);
+
 function CategoryRow({ row, extra }: { row: CategorySummary; extra: number }) {
   const tone = STATUS_CLASS[row.status];
   return (
@@ -13,7 +15,7 @@ function CategoryRow({ row, extra }: { row: CategorySummary; extra: number }) {
         <span className="name">{row.category.name}</span>
         <span className={`status ${tone}`}>{row.status}</span>
         <strong className={row.left < 0 ? 'negative' : ''}>
-          {row.left < 0 ? `${won(-row.left)} 초과` : `${won(row.left)} 남음`}
+          {leftText(row.left)}
         </strong>
       </div>
       <Bar value={row.spent} max={row.budget} tone={tone} />
@@ -84,6 +86,28 @@ export function Home({ data, month, today, onSetUp }: Props) {
           </p>
         </section>
       )}
+
+      <section className="week">
+        <div className="line">
+          <h2>
+            {s.position === 'current' ? '이번 달' : `${Number(month.slice(5))}월`}{' '}
+            {s.flexible.parts.map((p) => p.category.name).join(' + ')}
+          </h2>
+          <strong className={s.flexible.left < 0 ? 'negative' : ''}>{leftText(s.flexible.left)}</strong>
+        </div>
+        <Bar value={s.flexible.spent} max={s.flexible.budget} tone={s.flexible.left < 0 ? 'over' : 'ok'} />
+        <p className="detail">
+          {won(s.flexible.spent)} 씀 / 예산 {won(s.flexible.budget)}
+        </p>
+        <ul className="parts">
+          {s.flexible.parts.map((p) => (
+            <li key={p.category.id}>
+              <span>{p.category.name}</span>
+              <span className={p.left < 0 ? 'negative' : ''}>{leftText(p.left)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <dl className="totals">
         <div>
