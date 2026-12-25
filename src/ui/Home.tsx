@@ -1,17 +1,9 @@
 import { dayLabel, monthLabel, won } from '../format';
 import { summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
 import { periodOf } from '../logic/dates';
+import { Bar } from './Bar';
 
 const STATUS_CLASS = { 초과: 'over', '자동 반영': 'auto', 주의: 'warn', 여유: 'ok' } as const;
-
-function Bar({ value, max, tone }: { value: number; max: number; tone: string }) {
-  const percent = max > 0 ? Math.min(100, (value / max) * 100) : value > 0 ? 100 : 0;
-  return (
-    <div className={`bar ${tone}`} aria-hidden="true">
-      <span style={{ width: `${percent}%` }} />
-    </div>
-  );
-}
 
 function CategoryRow({ row }: { row: CategorySummary }) {
   const tone = STATUS_CLASS[row.status];

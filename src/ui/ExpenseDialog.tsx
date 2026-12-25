@@ -10,15 +10,17 @@ type Props = {
   today: string;
   /** 있으면 수정, 없으면 추가 */
   expense?: Expense;
+  /** 새로 추가할 때의 날짜. 없으면 오늘 */
+  initialDate?: string;
   onSave: (expense: Expense) => Promise<boolean>;
   onDelete: (expense: Expense) => void;
   onClose: () => void;
 };
 
-export function ExpenseDialog({ data, today, expense, onSave, onDelete, onClose }: Props) {
+export function ExpenseDialog({ data, today, expense, initialDate, onSave, onDelete, onClose }: Props) {
   const [amount, setAmount] = useState<number | null>(expense?.amount ?? null);
   const [categoryId, setCategoryId] = useState(expense?.categoryId ?? '');
-  const [date, setDate] = useState(expense?.date ?? today);
+  const [date, setDate] = useState(expense?.date ?? initialDate ?? today);
   const [memo, setMemo] = useState(expense?.memo ?? '');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);

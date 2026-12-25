@@ -5,9 +5,6 @@ export function Records({ data, today, onOpen }: { data: AppData; today: string;
   const rows = monthlyHistory(data, today);
   return (
     <>
-      <header className="page-head">
-        <h1>월별 기록</h1>
-      </header>
       <section className="hero">
         <div>
           <h2>누적 저축</h2>

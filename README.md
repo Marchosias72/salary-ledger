@@ -10,7 +10,7 @@ npm run build    # 배포용 파일을 dist 폴더에 만들기
 npm run preview  # 빌드한 앱 실행(오프라인 확인용): http://localhost:4173
 ```
 
-- `src/logic`: 계산, 날짜, 공휴일, 백업 검사 (화면과 분리한 순수 함수)
+- `src/logic`: 계산, 지출 분석, 날짜, 공휴일, 백업 검사 (화면과 분리한 순수 함수)
 - `src/storage.ts`: IndexedDB 저장
 - `src/sync`: GitHub 저장소와 맞추기, 두 기기의 변경 합치기
 - `src/ui`: 화면

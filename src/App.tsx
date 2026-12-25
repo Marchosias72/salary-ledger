@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Expense } from './logic/budget';
 import { monthOf } from './logic/dates';
+import { Analysis } from './ui/Analysis';
 import { DataManager } from './ui/DataManager';
 import { ExpenseDialog } from './ui/ExpenseDialog';
 import { History } from './ui/History';
@@ -11,7 +12,9 @@ import { Settings } from './ui/Settings';
 import { useLedger, useToday } from './useLedger';
 import { useSync } from './useSync';
 
-type Tab = 'home' | 'history' | 'records' | 'settings';
+type Tab = 'home' | 'history' | 'analysis' | 'settings';
+/** 열려 있는 지출 창. expense가 있으면 수정, 없으면 추가 */
+type Editing = { expense?: Expense; date?: string };
 type Toast = { key: number; text: string; undo?: () => void };
 
 const TOAST_MS = 7_000;
@@ -26,7 +29,8 @@ export function App() {
   const [tab, setTab] = useState<Tab>('home');
   /** null이면 항상 이번 달을 따라간다. */
   const [pickedMonth, setPickedMonth] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Expense | 'new' | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [analysisView, setAnalysisView] = useState<'month' | 'records'>('month');
   const [toast, setToast] = useState<Toast | null>(null);
 
   const notify = useCallback((text: string, undo?: () => void) => setToast({ key: Date.now(), text, undo }), []);
@@ -88,7 +92,7 @@ export function App() {
   const changeMonth = (next: string) => setPickedMonth(next === current ? null : next);
 
   async function saveExpense(expense: Expense) {
-    const isEdit = editing !== 'new';
+    const isEdit = editing?.expense !== undefined;
     const ok = await update((d) => ({
       ...d,
       expenses: d.expenses.some((e) => e.id === expense.id)
@@ -117,10 +121,11 @@ export function App() {
     );
   }
 
-  const openAdd = () => {
+  const openAdd = (date?: string) => {
     finishTyping();
-    setEditing('new');
+    setEditing({ date });
   };
+  const openEdit = (expense: Expense) => setEditing({ expense });
 
   const openTab = (id: Tab) => {
     finishTyping();
@@ -149,12 +154,27 @@ export function App() {
             </button>
           </p>
         )}
-        {(tab === 'home' || tab === 'history') && (
+        {tab === 'analysis' && (
+          <div className="segments" role="group" aria-label="분석 종류">
+            <button type="button" aria-pressed={analysisView === 'month'} onClick={() => setAnalysisView('month')}>
+              지출 분석
+            </button>
+            <button type="button" aria-pressed={analysisView === 'records'} onClick={() => setAnalysisView('records')}>
+              월별 기록
+            </button>
+          </div>
+        )}
+        {(tab === 'home' || tab === 'history' || (tab === 'analysis' && analysisView === 'month')) && (
           <MonthNav month={month} current={current} rule={data.period} onChange={changeMonth} />
         )}
         {tab === 'home' && <Home data={data} month={month} today={today} onSetUp={() => openTab('settings')} />}
-        {tab === 'history' && <History data={data} month={month} onEdit={setEditing} />}
-        {tab === 'records' && (
+        {tab === 'history' && (
+          <History key={month} data={data} month={month} today={today} onEdit={openEdit} onAdd={openAdd} />
+        )}
+        {tab === 'analysis' && analysisView === 'month' && (
+          <Analysis key={month} data={data} month={month} currentMonth={current} today={today} onEdit={openEdit} />
+        )}
+        {tab === 'analysis' && analysisView === 'records' && (
           <Records
             data={data}
             today={today}
@@ -180,10 +200,10 @@ export function App() {
       <nav className="tabs" aria-label="화면">
         {tabButton('home', '이번 달')}
         {tabButton('history', '내역')}
-        <button type="button" className="add" aria-label="지출 추가" onClick={openAdd}>
+        <button type="button" className="add" aria-label="지출 추가" onClick={() => openAdd()}>
           +
         </button>
-        {tabButton('records', '기록')}
+        {tabButton('analysis', '분석')}
         {tabButton('settings', '설정')}
       </nav>
 
@@ -191,7 +211,8 @@ export function App() {
         <ExpenseDialog
           data={data}
           today={today}
-          expense={editing === 'new' ? undefined : editing}
+          expense={editing.expense}
+          initialDate={editing.date}
           onSave={saveExpense}
           onDelete={deleteExpense}
           onClose={() => setEditing(null)}
