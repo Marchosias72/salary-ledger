@@ -19,8 +19,8 @@ type Props = {
 };
 
 const USE_HINTS: Record<IncomeUse, string> = {
-  reserve: '예비비가 늘고, 하루 쓸 수 있는 돈은 그대로입니다.',
-  living: '남은 생활비와 하루 쓸 수 있는 돈, 주간 한도가 늘어납니다.',
+  reserve: '예비비가 늘고, 하루 쓸 수 있는 식비는 그대로입니다.',
+  living: '남은 식비와 하루 쓸 수 있는 식비, 주간 한도가 늘어납니다.',
   savings: '바로 저축한 것으로 계산합니다. 저축 지출로 또 적지 마세요.',
 };
 

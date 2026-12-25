@@ -41,7 +41,7 @@ export default defineConfig({
       manifest: {
         name: '월급 가계부',
         short_name: '가계부',
-        description: '남은 생활비를 바로 확인하는 월급 가계부',
+        description: '남은 식비와 예산을 바로 확인하는 월급 가계부',
         lang: 'ko',
         display: 'standalone',
         start_url: './',

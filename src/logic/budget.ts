@@ -8,7 +8,7 @@ export type Expense = {
   memo?: string;
 };
 
-/** 추가 수입을 더할 곳 */
+/** 추가 수입을 더할 곳. 'living'은 식비에 더한다. (저장된 기록과 맞추려고 이름은 그대로 둔다) */
 export type IncomeUse = 'reserve' | 'living' | 'savings';
 
 /** 월급 외에 실제로 받은 돈 */
@@ -83,9 +83,13 @@ export type MonthSummary = {
   livingBudget: number;
   livingSpent: number;
   livingLeft: number;
+  /** 첫 화면의 기준이 되는 남은 식비 */
+  foodLeft: number;
   /** 지난달이면 null */
   daysLeft: number | null;
+  /** 남은 식비를 남은 일수로 나눈 금액. 지난달이면 null */
   dailyAllowance: number | null;
+  /** 한 주 식비 한도와 이번 주에 쓴 식비 */
   weeklyLimit: number;
   weekSpent: number;
   spent: number;
@@ -93,6 +97,8 @@ export type MonthSummary = {
   /** 실수령액 + 추가 수입 − 쓴 돈 − 저축 */
   remaining: number;
 };
+
+export const FOOD_ID = 'food';
 
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 
@@ -187,7 +193,10 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
 
   const categories = plan.categories.map((category): CategorySummary => {
     const own = records.filter((e) => e.categoryId === category.id);
-    const planned = budgets[category.id] + (category.budget === 'remainder' ? extra.reserve : 0);
+    const planned =
+      budgets[category.id] +
+      (category.budget === 'remainder' ? extra.reserve : 0) +
+      (category.id === FOOD_ID ? extra.living : 0);
     const auto = category.mode === 'auto' && month >= data.startMonth;
     const recorded = own.length > 0 ? sum(own.map((e) => e.amount)) : auto ? planned : 0;
     // 저축하기로 한 수입은 받은 만큼 바로 저축한 것으로 본다. 예산도 같이 늘려 초과로 보이지 않게 한다.
@@ -205,19 +214,20 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
   });
 
   const living = categories.filter((c) => c.category.isLiving);
-  const livingBudget = sum(living.map((c) => c.budget)) + extra.living;
+  const livingBudget = sum(living.map((c) => c.budget));
   const livingSpent = sum(living.map((c) => c.spent));
   const livingLeft = livingBudget - livingSpent;
+  const food = categories.find((c) => c.category.id === FOOD_ID);
+  const foodLeft = food?.left ?? 0;
 
   const position = today > period.end ? 'past' : today < period.start ? 'future' : 'current';
   const daysLeft =
     position === 'past' ? null : position === 'future' ? period.days : daysBetween(today, period.end) + 1;
 
   const week = weekOf(today);
-  const livingIds = new Set(living.map((c) => c.category.id));
   const weekSpent = sum(
     inRange(data.expenses, week.start, week.end)
-      .filter((e) => livingIds.has(e.categoryId))
+      .filter((e) => e.categoryId === FOOD_ID)
       .map((e) => e.amount),
   );
 
@@ -237,9 +247,10 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
     livingBudget,
     livingSpent,
     livingLeft,
+    foodLeft,
     daysLeft,
-    dailyAllowance: daysLeft === null ? null : Math.max(0, Math.floor(livingLeft / daysLeft / 100) * 100),
-    weeklyLimit: Math.round((livingBudget * 7) / period.days / 100) * 100,
+    dailyAllowance: daysLeft === null ? null : Math.max(0, Math.floor(foodLeft / daysLeft / 100) * 100),
+    weeklyLimit: Math.round(((food?.budget ?? 0) * 7) / period.days / 100) * 100,
     weekSpent,
     spent,
     saved,

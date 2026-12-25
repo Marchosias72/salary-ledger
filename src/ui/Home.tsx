@@ -1,5 +1,5 @@
 import { dayLabel, monthLabel, won } from '../format';
-import { summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
+import { FOOD_ID, summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
 import { periodOf } from '../logic/dates';
 import { Bar } from './Bar';
 
@@ -30,6 +30,11 @@ type Props = { data: AppData; month: string; today: string; onSetUp: () => void 
 
 export function Home({ data, month, today, onSetUp }: Props) {
   const s = summarizeMonth(data, month, today);
+  const extraOf = ({ category }: CategorySummary) => {
+    if (category.budget === 'remainder') return s.extra.reserve;
+    if (category.isSavings) return s.extra.savings;
+    return category.id === FOOD_ID ? s.extra.living : 0;
+  };
   const weekOver = s.weekSpent > s.weeklyLimit;
   return (
     <>
@@ -49,15 +54,15 @@ export function Home({ data, month, today, onSetUp }: Props) {
         </p>
       )}
 
-      <section className="hero" aria-label="생활비 요약">
+      <section className="hero" aria-label="식비 요약">
         <div>
-          <h2>{s.livingLeft < 0 ? '넘긴 생활비' : '남은 생활비'}</h2>
-          <p className={`big ${s.livingLeft < 0 ? 'negative' : ''}`}>{won(Math.abs(s.livingLeft))}</p>
+          <h2>{s.foodLeft < 0 ? '넘긴 식비' : '남은 식비'}</h2>
+          <p className={`big ${s.foodLeft < 0 ? 'negative' : ''}`}>{won(Math.abs(s.foodLeft))}</p>
           {s.extra.living > 0 && <p className="detail">추가 수입 {won(s.extra.living)} 포함</p>}
         </div>
         {s.dailyAllowance !== null && (
           <div>
-            <h2>하루 쓸 수 있는 돈</h2>
+            <h2>하루 쓸 수 있는 식비</h2>
             <p className="big">{won(s.dailyAllowance)}</p>
             <p className="detail">
               {s.position === 'current' ? `오늘 포함 ${s.daysLeft}일 남음` : `${s.daysLeft}일 동안`}
@@ -69,7 +74,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
       {s.position !== 'past' && (
         <section className="week">
           <div className="line">
-            <h2>이번 주 생활비</h2>
+            <h2>이번 주 식비</h2>
             <strong className={weekOver ? 'negative' : ''}>{won(s.weekSpent)}</strong>
           </div>
           <Bar value={s.weekSpent} max={s.weeklyLimit} tone={weekOver ? 'over' : 'ok'} />
@@ -113,7 +118,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
             <CategoryRow
               key={row.category.id}
               row={row}
-              extra={row.category.budget === 'remainder' ? s.extra.reserve : row.category.isSavings ? s.extra.savings : 0}
+              extra={extraOf(row)}
             />
           ))}
         </ul>

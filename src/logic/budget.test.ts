@@ -50,8 +50,9 @@ describe('1일 시작', () => {
     const s = summarizeMonth(base, '2027-01', TODAY);
     expect(s).toMatchObject({
       livingLeft: 623_450,
-      dailyAllowance: 20_100,
-      weeklyLimit: 140_800,
+      foodLeft: 400_000,
+      dailyAllowance: 12_900,
+      weeklyLimit: 90_300,
       spent: 445_500,
       saved: 300_000,
     });
@@ -65,7 +66,8 @@ describe('1일 시작', () => {
     expect(find(s, 'utilities').status).toBe('주의');
     expect(s).toMatchObject({
       livingLeft: 352_950,
-      dailyAllowance: 11_300,
+      foodLeft: 379_500,
+      dailyAllowance: 12_200,
       weekSpent: 9_000,
       spent: 741_000,
     });
@@ -88,20 +90,21 @@ describe('월급날(25일) 시작', () => {
     expect(summarizeMonth(data, '2026-12', TODAY)).toMatchObject({
       position: 'current',
       daysLeft: 31,
-      dailyAllowance: 20_100,
-      weeklyLimit: 136_400,
+      dailyAllowance: 12_900,
+      weeklyLimit: 87_500,
     });
     expect(summarizeMonth(data, '2026-12', '2027-01-24').daysLeft).toBe(1);
   });
 
-  it('지난달은 하루 쓸 수 있는 돈이 없다', () => {
+  it('지난달은 하루 쓸 수 있는 식비가 없다', () => {
     const s = summarizeMonth(createInitialData(), '2026-11', TODAY);
     expect(s).toMatchObject({ position: 'past', daysLeft: null, dailyAllowance: null });
   });
 
-  it('생활비를 넘기면 하루 쓸 수 있는 돈은 0원이다', () => {
+  it('식비를 넘기면 생활·여가비가 남아도 하루 쓸 수 있는 식비는 0원이다', () => {
     const s = summarizeMonth(withRecords(createInitialData(), [[TODAY, 'food', 700_000]]), '2026-12', TODAY);
     expect(s.livingLeft).toBe(-76_550);
+    expect(s.foodLeft).toBe(-300_000);
     expect(s.dailyAllowance).toBe(0);
   });
 
@@ -109,7 +112,7 @@ describe('월급날(25일) 시작', () => {
     expect(summarizeMonth(createInitialData(), '2026-12', TODAY)).toMatchObject({ spent: 0, saved: 0 });
   });
 
-  it('주간 사용액은 달이 바뀌어도 월~일로 이어진다', () => {
+  it('이번 주 식비는 달이 바뀌어도 월~일로 이어지고 다른 항목은 세지 않는다', () => {
     const data = withRecords(createInitialData(), [
       ['2026-12-20', 'food', 1],
       ['2026-12-21', 'food', 10],
@@ -118,7 +121,7 @@ describe('월급날(25일) 시작', () => {
       ['2026-12-27', 'fuel', 5_000],
       ['2026-12-28', 'food', 10_000],
     ]);
-    expect(summarizeMonth(data, '2026-12', TODAY).weekSpent).toBe(1_110);
+    expect(summarizeMonth(data, '2026-12', TODAY).weekSpent).toBe(1_010);
   });
 });
 
@@ -216,13 +219,13 @@ describe('추가 수입', () => {
   const before = summarizeMonth(createInitialData(), '2027-01', '2027-02-01');
   const after = summarizeMonth(data, '2027-01', '2027-02-01');
 
-  it('생활비에 더하면 하루 쓸 수 있는 돈과 주간 한도가 는다', () => {
+  it('식비에 더하면 하루 쓸 수 있는 식비와 주간 한도가 는다', () => {
     const s = summarizeMonth(
       { ...createInitialData(), incomes: [income('2027-01-30', 62_000, 'living')] },
       '2027-01',
       TODAY,
     );
-    expect(s).toMatchObject({ livingLeft: 685_450, dailyAllowance: 22_100, weeklyLimit: 154_800 });
+    expect(s).toMatchObject({ foodLeft: 462_000, livingLeft: 685_450, dailyAllowance: 14_900, weeklyLimit: 104_300 });
     expect(find(s, 'reserve').budget).toBe(find(before, 'reserve').budget);
     expect(s.remaining).toBe(before.remaining + 62_000);
   });
