@@ -9,6 +9,7 @@ import { Home } from './ui/Home';
 import { MonthNav } from './ui/MonthNav';
 import { Records } from './ui/Records';
 import { Settings } from './ui/Settings';
+import { useBackground } from './useBackground';
 import { useLedger, useToday } from './useLedger';
 import { useSync } from './useSync';
 
@@ -37,6 +38,7 @@ export function App() {
   const today = useToday();
   const { data, loadError, saveError, changes, adopt, update, replace } = useLedger();
   const sync = useSync(changes, adopt);
+  const background = useBackground();
   const [tab, setTab] = useState<Tab>('home');
   /** null이면 항상 이번 달을 따라간다. */
   const [pickedMonth, setPickedMonth] = useState<string | null>(null);
@@ -149,6 +151,13 @@ export function App() {
 
   return (
     <>
+      {background.url && background.background && (
+        <div className="photo" aria-hidden="true">
+          <img src={background.url} alt="" />
+          {/* 사진을 화면 색 쪽으로 눌러, 어떤 사진이든 글자가 읽히게 한다. */}
+          <span style={{ opacity: 0.85 - background.background.clarity * 0.005 }} />
+        </div>
+      )}
       <main>
         {saveError && (
           <p className="notice" role="alert">
@@ -201,6 +210,7 @@ export function App() {
             update={update}
             replace={replace}
             sync={sync}
+            background={background}
             notify={notify}
           />
         )}

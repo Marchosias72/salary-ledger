@@ -9,6 +9,7 @@ const DB_NAME = 'salary-ledger';
 const STORE = 'state';
 const DATA = 'data';
 const SYNC = 'sync';
+const BACKGROUND = 'background';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -104,3 +105,28 @@ export const syncStore: SyncStore = {
       return next;
     }),
 };
+
+/** 배경 사진과 선명도(0~100) */
+export type Background = { photo: Blob; clarity: number };
+
+async function backgroundRequest<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await open();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const request = work(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export const loadBackground = async (): Promise<Background | null> =>
+  (await backgroundRequest('readonly', (store) => store.get(BACKGROUND))) ?? null;
+
+export async function saveBackground(background: Background | null): Promise<void> {
+  if (background) await backgroundRequest('readwrite', (store) => store.put(background, BACKGROUND));
+  else await backgroundRequest('readwrite', (store) => store.delete(BACKGROUND));
+}

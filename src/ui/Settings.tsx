@@ -11,9 +11,11 @@ import {
   type Plan,
   type Subscription,
 } from '../logic/budget';
+import type { BackgroundControl } from '../useBackground';
 import type { Update } from '../useLedger';
 import type { Sync } from '../useSync';
 import { AppVersion } from './AppVersion';
+import { BackgroundSettings } from './BackgroundSettings';
 import { BudgetEditor } from './BudgetEditor';
 import { DataManager } from './DataManager';
 import { MoneyField, MoneyInput } from './MoneyInput';
@@ -26,6 +28,7 @@ type Props = {
   update: Update;
   replace: (data: AppData) => Promise<boolean>;
   sync: Sync;
+  background: BackgroundControl;
   notify: (text: string, undo?: () => void) => void;
 };
 
@@ -118,7 +121,7 @@ function AddSubscription({ onAdd }: { onAdd: (s: Subscription) => Promise<boolea
   );
 }
 
-export function Settings({ data, currentMonth, today, update, replace, sync, notify }: Props) {
+export function Settings({ data, currentMonth, today, update, replace, sync, background, notify }: Props) {
   const plan = planFor(data, currentMonth);
   const budgets = budgetsOf(plan);
 
@@ -216,6 +219,7 @@ export function Settings({ data, currentMonth, today, update, replace, sync, not
         <AddSubscription onAdd={(s) => edit((p) => ({ ...p, subscriptions: [...p.subscriptions, s] }))} />
       </section>
 
+      <BackgroundSettings control={background} notify={notify} />
       <SyncSettings sync={sync} notify={notify} />
       <DataManager data={data} today={today} replace={replace} synced={sync.info !== null} notify={notify} />
       <AppVersion />

@@ -15,7 +15,7 @@ const contentSecurityPolicy: Plugin = {
           "default-src 'none'",
           "script-src 'self'",
           "style-src 'self'",
-          "img-src 'self'",
+          "img-src 'self' blob:",
           "manifest-src 'self'",
           "worker-src 'self'",
           "connect-src 'self' https://api.github.com",

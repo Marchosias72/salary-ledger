@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { changePlan, type AppData, type Expense } from './logic/budget';
 import { createInitialData } from './logic/initialData';
 import { parseBackup } from './logic/validate';
-import { loadData, loadSync, replaceData, restoreSync, saveSyncTarget, syncStore, updateData } from './storage';
+import { loadBackground, loadData, loadSync, replaceData, restoreSync, saveBackground, saveSyncTarget, syncStore, updateData } from './storage';
 
 const expense = (id: string): Expense => ({ id, date: '2026-12-25', categoryId: 'food', amount: 9_000, memo: '점심' });
 const add = (id: string) => updateData((d) => ({ ...d, expenses: [...d.expenses, expense(id)] }));
@@ -73,6 +73,21 @@ describe('동기화 상태 저장', () => {
     expect(await loadSync()).toBeNull();
     expect(await syncStore.commit(data, data, target)).toBeNull();
     expect((await loadData()).expenses).toHaveLength(2);
+  });
+});
+
+describe('배경 사진', () => {
+  it('가계부 데이터와 따로 저장해 동기화와 내보내기에 들어가지 않는다', async () => {
+    const background = { photo: new Blob(['사진'], { type: 'image/jpeg' }), clarity: 40 };
+    await saveBackground(background);
+    expect((await loadBackground())!.clarity).toBe(40);
+    expect(JSON.stringify(await syncStore.read())).not.toContain('clarity');
+    // 가져오기로 데이터를 바꿔도 배경은 남는다.
+    await replaceData(createInitialData());
+    expect(await loadBackground()).not.toBeNull();
+    await saveBackground(null);
+    expect(await loadBackground()).toBeNull();
+    expect(await loadData()).toEqual(createInitialData());
   });
 });
 

@@ -344,3 +344,18 @@ input[type='range']::-moz-range-thumb {
 .link-toggle { display: flex; align-items: center; gap: 10px; min-height: 52px; font-weight: 600; cursor: pointer; }
 .link-toggle input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 .link-toggle small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
+
+.photo { position: fixed; z-index: -1; inset: 0; height: 100lvh; pointer-events: none; }
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo span { position: absolute; inset: 0; background: var(--bg); }
+.photo-settings { display: flex; align-items: center; gap: 16px; margin: 8px 0 12px; }
+.photo-settings img { flex: none; width: 64px; height: 88px; border-radius: 10px; object-fit: cover; }
+.photo-settings label { flex: 1; min-width: 0; }
+
+/* 사진이 있으면 내용을 반투명한 판 위에 올린다. 검은 사진이나 흰 사진이 와도 글자 대비가 4.5:1을 넘도록 정한 값이다. */
+.has-photo main { padding-left: 12px; padding-right: 12px; }
+.has-photo main > :is(header, section, dl, ul, .filter, .calendar, .empty) {
+  margin-top: 12px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.has-photo main > :first-child { margin-top: 0; }
