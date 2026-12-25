@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetsOf, changePlan, monthlyHistory, netIncome, planFor, summarizeMonth, type AppData, type IncomeUse } from './budget';
+import { budgetLimit, budgetsOf, changePlan, monthlyHistory, netIncome, planFor, setBudget, summarizeMonth, type AppData, type IncomeUse } from './budget';
 import { createSampleData as createInitialData } from './sampleData';
 
 const TODAY = '2026-12-25';
@@ -152,6 +152,51 @@ describe('지난달 기록 보존', () => {
     const data = setGross(createInitialData(), '2026-12', 2_500_000);
     expect(planFor(data, '2026-11').income.gross).toBe(2_000_000);
     expect(planFor(data, '2027-01').income.gross).toBe(2_500_000);
+  });
+});
+
+describe('예산 조절', () => {
+  const plan = planFor(createInitialData(), '2027-01');
+  // 저축 300,000 / 생활·여가비 223,450 / 예비비 281,050
+  const after = (id: string, value: number, linked = true) => budgetsOf(setBudget(plan, id, value, linked));
+
+  it('저축을 줄이면 생활·여가비가 그만큼 늘고 예비비는 그대로다', () => {
+    expect(after('savings', 250_000)).toMatchObject({ savings: 250_000, leisure: 273_450, reserve: 281_050 });
+    expect(after('savings', 350_000)).toMatchObject({ savings: 350_000, leisure: 173_450, reserve: 281_050 });
+  });
+
+  it('생활·여가비로 모자라는 저축은 예비비에서 뺀다', () => {
+    expect(after('savings', 600_000)).toMatchObject({ savings: 600_000, leisure: 0, reserve: 204_500 });
+  });
+
+  it('생활·여가비를 바꾸면 저축이 반대로 바뀐다', () => {
+    expect(after('leisure', 200_000)).toMatchObject({ leisure: 200_000, savings: 323_450, reserve: 281_050 });
+    expect(after('leisure', 273_450)).toMatchObject({ leisure: 273_450, savings: 250_000, reserve: 281_050 });
+    expect(after('leisure', 600_000)).toMatchObject({ leisure: 600_000, savings: 0, reserve: 204_500 });
+    expect(budgetLimit(plan, 'leisure')).toBe(523_450);
+  });
+
+  it('연동을 끄면 둘 다 예비비와 맞물린다', () => {
+    expect(after('leisure', 200_000, false)).toMatchObject({ leisure: 200_000, savings: 300_000, reserve: 304_500 });
+    expect(after('savings', 350_000, false)).toMatchObject({ savings: 350_000, leisure: 223_450, reserve: 231_050 });
+    expect(budgetLimit(plan, 'savings', false)).toBe(581_050);
+  });
+
+  it('다른 항목은 예비비와 맞물린다', () => {
+    expect(after('food', 450_000)).toMatchObject({ food: 450_000, leisure: 223_450, savings: 300_000, reserve: 231_050 });
+  });
+
+  it('계산으로 정하는 항목은 바꾸지 않는다', () => {
+    expect(setBudget(plan, 'reserve', 1)).toBe(plan);
+    expect(setBudget(plan, 'subscriptions', 1)).toBe(plan);
+  });
+
+  it('최대 금액까지 올려도 월급을 넘지 않는다', () => {
+    expect(budgetLimit(plan, 'savings')).toBe(523_450);
+    expect(budgetLimit(plan, 'food')).toBe(681_050);
+    expect(after('food', budgetLimit(plan, 'food')).reserve).toBe(0);
+    const over = setBudget(plan, 'food', 900_000);
+    expect(budgetLimit(over, 'rent')).toBe(400_000);
   });
 });
 

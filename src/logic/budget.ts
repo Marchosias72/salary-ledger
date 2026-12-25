@@ -111,6 +111,46 @@ export function budgetsOf(plan: Plan): Record<string, number> {
   return budgets;
 }
 
+/** 서로 반대로 움직이는 짝: 저축 ↔ 생활·여가비 */
+export function linkedPair(plan: Plan): [savings: Category, leisure: Category] | null {
+  const savings = plan.categories.find((c) => c.isSavings && typeof c.budget === 'number');
+  const leisure = plan.categories.find((c) => c.id === 'leisure' && typeof c.budget === 'number');
+  return savings && leisure ? [savings, leisure] : null;
+}
+
+function partnerOf(plan: Plan, id: string): Category | undefined {
+  const pair = linkedPair(plan);
+  return pair?.some((c) => c.id === id) ? pair.find((c) => c.id !== id) : undefined;
+}
+
+/**
+ * 한 항목의 예산을 바꾼다. linked면 저축과 생활·여가비 중 하나를 바꿀 때 다른 하나가 그만큼 반대로 바뀐다.
+ * 그 밖의 항목, 그리고 짝을 0원까지 줄여도 모자란 금액은 예비비(나머지)가 받는다.
+ */
+export function setBudget(plan: Plan, id: string, value: number, linked = true): Plan {
+  const target = plan.categories.find((c) => c.id === id);
+  if (!target || typeof target.budget !== 'number') return plan;
+  const difference = value - target.budget;
+  const partner = linked ? partnerOf(plan, id) : undefined;
+  return {
+    ...plan,
+    categories: plan.categories.map((c) => {
+      if (c.id === id) return { ...c, budget: value };
+      if (c.id === partner?.id) return { ...c, budget: Math.max(0, (c.budget as number) - difference) };
+      return c;
+    }),
+  };
+}
+
+/** 예산 합계가 월급을 넘지 않게 올릴 수 있는 최대 금액 */
+export function budgetLimit(plan: Plan, id: string, linked = true): number {
+  const budgets = budgetsOf(plan);
+  const reserve = plan.categories.find((c) => c.budget === 'remainder');
+  const partner = linked ? partnerOf(plan, id) : undefined;
+  const available = partner ? budgets[partner.id] : reserve ? budgets[reserve.id] : Infinity;
+  return budgets[id] + Math.max(0, available);
+}
+
 /** 그 달에 적용되는 설정: 그 달 또는 그 이전에 마지막으로 바뀐 설정 */
 export function planFor(data: AppData, month: string): Plan {
   const keys = Object.keys(data.plans).sort();

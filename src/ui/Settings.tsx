@@ -13,6 +13,7 @@ import {
 } from '../logic/budget';
 import type { Update } from '../useLedger';
 import type { Sync } from '../useSync';
+import { BudgetEditor } from './BudgetEditor';
 import { DataManager } from './DataManager';
 import { MoneyField, MoneyInput } from './MoneyInput';
 import { SyncSettings } from './SyncSettings';
@@ -179,39 +180,12 @@ export function Settings({ data, currentMonth, today, update, replace, sync, not
         </ul>
       </section>
 
-      <section>
-        <h2 className="section-title">항목별 예산</h2>
-        <p className="hint">자동 항목은 적지 않아도 매달 예산만큼 쓴 것으로 계산합니다.</p>
-        <ul className="rows settings">
-          {plan.categories.map((c) => (
-            <li key={c.id}>
-              <span className="name">{c.name}</span>
-              {c.budget === 'remainder' ? (
-                <span className="computed">남는 돈</span>
-              ) : (
-                <label className="toggle">
-                  <input
-                    type="checkbox"
-                    checked={c.mode === 'auto'}
-                    aria-label={`${c.name} 자동 반영`}
-                    onChange={(e) => editCategory(c.id, { mode: e.target.checked ? 'auto' : 'manual' })}
-                  />
-                  <span>{c.mode === 'auto' ? '자동' : '직접'}</span>
-                </label>
-              )}
-              {typeof c.budget === 'number' ? (
-                <MoneyField
-                  label={`${c.name} 예산`}
-                  value={c.budget}
-                  onCommit={(budget) => editCategory(c.id, { budget })}
-                />
-              ) : (
-                <strong className={budgets[c.id] < 0 ? 'negative' : ''}>{won(budgets[c.id])}</strong>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <BudgetEditor
+        plan={plan}
+        edit={edit}
+        onModeChange={(id, mode) => editCategory(id, { mode })}
+        notify={notify}
+      />
 
       <section>
         <div className="line section-title">
