@@ -346,20 +346,31 @@ input[type='range']::-moz-range-thumb {
 .link-toggle small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
 
 .photo { position: fixed; z-index: -1; inset: 0; height: 100lvh; pointer-events: none; }
-.photo img { width: 100%; height: 100%; object-fit: cover; }
-.photo span { position: absolute; inset: 0; background: var(--bg); }
-.photo-settings { display: flex; align-items: center; gap: 16px; margin: 8px 0 12px; }
+.photo { overflow: hidden; background: var(--bg); }
+.photo .fill { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(24px); }
+.photo .sharp {
+  position: absolute; top: 0; left: 50%; width: min(100% + 2px, 560px); max-width: none; height: auto;
+  -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent);
+}
+.photo-settings { display: flex; align-items: flex-start; gap: 16px; margin: 8px 0 12px; }
 .photo-settings img { flex: none; width: 64px; height: 88px; border-radius: 10px; object-fit: cover; }
-.photo-settings label { flex: 1; min-width: 0; }
+.photo-settings > div { flex: 1; min-width: 0; }
 
-/* 사진이 있으면 내용을 반투명한 판 위에 올린다. 검은 사진이나 흰 사진이 와도 글자 대비가 4.5:1을 넘도록 정한 값이다. */
+/* 사진이 있으면 내용을 반투명한 판 위에 올리고, 판이 옅어도 읽히도록 글자색을 더 진하게(어두운 화면은 더 밝게) 한다. */
+:root.has-photo {
+  --text: #0c120f; --muted: #2f3933; --accent: #0b4530; --warn: #5c3a00; --over: #80140e;
+}
+@media (prefers-color-scheme: dark) {
+  :root.has-photo { --text: #ffffff; --muted: #d9e2dc; --accent: #b4efd3; --warn: #ffdfa3; --over: #ffd0ca; }
+}
 .has-photo main { padding-left: 12px; padding-right: 12px; }
 .has-photo main > :is(header, section, dl, ul, .filter, .calendar, .empty) {
-  margin-top: 12px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 84%, transparent);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  margin-top: 12px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--surface) var(--panel, 70%), transparent);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
 .has-photo main > :first-child { margin-top: 0; }
 .parts { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted); }
 .parts li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .week .line > strong { white-space: nowrap; }
 .hero-month { padding-top: 12px; border-top: 1px solid var(--line); }
+.has-photo main > .photo-window + header { margin-top: 0; }

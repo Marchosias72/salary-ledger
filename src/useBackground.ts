@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadBackground, saveBackground, type Background } from './storage';
+import { DEFAULT_BACKGROUND, loadBackground, saveBackground, type Background } from './storage';
 
 const MAX_SIDE = 1_600;
-export const DEFAULT_CLARITY = 60;
 
 /** 화면에 맞게 줄여 다시 저장한다. 이때 사진에 들어 있던 촬영 위치 같은 정보도 빠진다. */
 async function shrink(file: Blob): Promise<Blob> {
@@ -45,13 +44,18 @@ export function useBackground() {
     document.documentElement.classList.toggle('has-photo', url !== null);
   }, [url]);
 
+  const clear = background?.clear;
+  useEffect(() => {
+    if (clear !== undefined) document.documentElement.style.setProperty('--panel', `${100 - clear}%`);
+  }, [clear]);
+
   const save = useCallback(async (next: Background | null) => {
     await saveBackground(next);
     setBackground(next);
   }, []);
 
   const choose = useCallback(
-    async (file: Blob) => save({ photo: await shrink(file), clarity: background?.clarity ?? DEFAULT_CLARITY }),
+    async (file: Blob) => save({ ...DEFAULT_BACKGROUND, ...background, photo: await shrink(file) }),
     [background, save],
   );
 

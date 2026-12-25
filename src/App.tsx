@@ -153,9 +153,14 @@ export function App() {
     <>
       {background.url && background.background && (
         <div className="photo" aria-hidden="true">
-          <img src={background.url} alt="" />
-          {/* 사진을 화면 색 쪽으로 눌러, 어떤 사진이든 글자가 읽히게 한다. */}
-          <span style={{ opacity: 0.85 - background.background.clarity * 0.005 }} />
+          {/* 사진은 너비에 맞춰 위에 온전히 두고, 남는 곳은 흐린 사진으로 채운다. */}
+          <img className="fill" src={background.url} alt="" />
+          <img
+            className="sharp"
+            src={background.url}
+            alt=""
+            style={{ transform: `translate(-50%, ${background.background.shift}svh)` }}
+          />
         </div>
       )}
       <main>
@@ -181,6 +186,9 @@ export function App() {
               월별 기록
             </button>
           </div>
+        )}
+        {tab === 'home' && background.url && background.background && (
+          <div className="photo-window" style={{ height: `${background.background.space}svh` }} />
         )}
         {(tab === 'home' || tab === 'history' || (tab === 'analysis' && analysisView === 'month')) && (
           <MonthNav month={month} current={current} rule={data.period} onChange={changeMonth} />
