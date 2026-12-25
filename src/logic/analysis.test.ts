@@ -11,11 +11,11 @@ const data = (records: [string, string, number][]): AppData => ({
 });
 
 describe('달력', () => {
-  it('월급날부터 다음 월급날 전날까지를 월요일 시작으로 나눈다', () => {
+  it('월급날부터 다음 월급날 전날까지를 일요일 시작으로 나눈다', () => {
     const weeks = calendarWeeks(periodOf('2026-12', RULE)); // 12-24(목) ~ 01-24(일)
-    expect(weeks).toHaveLength(5);
-    expect(weeks[0]).toEqual([null, null, null, '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']);
-    expect(weeks[4].at(-1)).toBe('2027-01-24');
+    expect(weeks).toHaveLength(6);
+    expect(weeks[0]).toEqual([null, null, null, null, '2026-12-24', '2026-12-25', '2026-12-26']);
+    expect(weeks[5]).toEqual(['2027-01-24', null, null, null, null, null, null]);
   });
 
   it('모든 달에서 기간의 날짜가 빠짐없이 한 번씩 나온다', () => {

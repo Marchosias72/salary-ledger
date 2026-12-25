@@ -88,7 +88,7 @@ export type MonthSummary = {
   /** 지난달이면 null */
   daysLeft: number | null;
   /**
-   * 하루 쓸 수 있는 식비. 이번 달은 이번 주에 남은 식비를 일요일까지 나눈 금액,
+   * 하루 쓸 수 있는 식비. 이번 달은 이번 주에 남은 식비를 토요일까지 나눈 금액,
    * 앞으로 올 달은 식비 예산을 그 달 일수로 나눈 금액, 지난달은 null
    */
   dailyAllowance: number | null;

@@ -74,7 +74,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
             <h2>하루 쓸 수 있는 식비</h2>
             <p className="big">{won(s.dailyAllowance)}</p>
             <p className="detail">
-              {s.week ? `오늘부터 일요일까지 ${s.week.daysLeft}일` : `${s.daysLeft}일 동안`}
+              {s.week ? `오늘부터 토요일까지 ${s.week.daysLeft}일` : `${s.daysLeft}일 동안`}
             </p>
           </div>
         )}
@@ -95,7 +95,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
           </div>
           <Bar value={s.weekSpent} max={s.weeklyLimit} tone={weekOver ? 'over' : 'ok'} />
           <p className="detail">
-            월~일 기준 · 주간 한도 {won(s.weeklyLimit)}
+            일~토 기준 · 주간 한도 {won(s.weeklyLimit)}
             {weekOver && ` · ${won(s.weekSpent - s.weeklyLimit)} 초과`}
           </p>
         </section>

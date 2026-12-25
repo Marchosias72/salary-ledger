@@ -5,12 +5,12 @@ const inPeriod = (period: Period) => (e: Expense) => e.date >= period.start && e
 
 export const totalOf = (items: { amount: number }[]) => items.reduce((sum, e) => sum + e.amount, 0);
 
-/** 월요일부터 시작하는 주 단위 달력. 기간 밖의 날은 null */
+/** 일요일부터 시작하는 주 단위 달력. 기간 밖의 날은 null */
 export function calendarWeeks(period: Period): (string | null)[][] {
   const weeks: (string | null)[][] = [];
-  for (let monday = weekOf(period.start).start; monday <= period.end; monday = addDays(monday, 7)) {
+  for (let sunday = weekOf(period.start).start; sunday <= period.end; sunday = addDays(sunday, 7)) {
     weeks.push(
-      Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((d) =>
+      Array.from({ length: 7 }, (_, i) => addDays(sunday, i)).map((d) =>
         d >= period.start && d <= period.end ? d : null,
       ),
     );

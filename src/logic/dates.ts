@@ -72,8 +72,8 @@ export function monthOf(date: string, rule: PeriodRule): string {
   return month;
 }
 
-/** 날짜가 속한 월요일~일요일 */
+/** 날짜가 속한 일요일~토요일. 달력과 주간 식비가 함께 쓴다. */
 export function weekOf(date: string): { start: string; end: string } {
-  const start = addDays(date, -((weekday(date) + 6) % 7));
+  const start = addDays(date, -weekday(date));
   return { start, end: addDays(start, 6) };
 }

@@ -47,10 +47,11 @@ describe('날짜 도구', () => {
     expect(todayInSeoul(new Date('2026-12-24T15:00:00Z'))).toBe('2026-12-25');
   });
 
-  it('한 주는 월요일부터 일요일까지', () => {
-    const week = { start: '2026-12-21', end: '2026-12-27' };
-    expect(weekOf('2026-12-21')).toEqual(week);
-    expect(weekOf('2026-12-27')).toEqual(week);
+  it('한 주는 일요일부터 토요일까지', () => {
+    const week = { start: '2026-12-20', end: '2026-12-26' };
+    expect(weekOf('2026-12-20')).toEqual(week);
+    expect(weekOf('2026-12-26')).toEqual(week);
+    expect(weekOf('2026-12-27').start).toBe('2026-12-27');
   });
 
   it('없는 날짜를 거른다', () => {

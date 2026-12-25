@@ -16,7 +16,7 @@ export function Calendar({ period, today, expenses, incomes, selected, onSelect 
   return (
     <div className="calendar">
       <div className="week-row names" aria-hidden="true">
-        {[...'월화수목금토일'].map((d) => (
+        {[...'일월화수목금토'].map((d) => (
           <span key={d}>{d}</span>
         ))}
       </div>
