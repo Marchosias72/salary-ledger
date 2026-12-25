@@ -144,7 +144,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
       <dl className="totals">
         <div>
           <dt>들어온 돈</dt>
-          <dd>{won(s.net + s.extraIncome)}</dd>
+          <dd className="income">{won(s.net + s.extraIncome)}</dd>
           {s.extraIncome > 0 && <dd className="detail income">추가 수입 +{won(s.extraIncome)}</dd>}
         </div>
         <div>

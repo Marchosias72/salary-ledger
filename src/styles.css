@@ -238,7 +238,7 @@ fieldset { margin-top: 16px; min-width: 0; }
 .week-row .today .day-number { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .week-row button[aria-pressed='true'] { background: var(--accent-soft); }
 .week-row button[aria-pressed='true'] .day-number { background: var(--accent); color: var(--on-accent); font-weight: 700; }
-.week-row button[aria-pressed='true'] .day-total { color: var(--text); font-weight: 600; }
+.week-row button[aria-pressed='true'] .day-total { font-weight: 600; }
 .day-actions { margin-top: 16px; }
 
 .segments { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: var(--line); }
@@ -307,7 +307,9 @@ circle[class*='slice-'] { stroke: currentColor; }
 .slice-rest { color: var(--auto-fill); }
 @media (prefers-reduced-motion: reduce) { .donut circle { transition: none; } }
 
+/* 어느 화면에서나 수입은 초록, 지출은 일반 글자색 */
 .income { color: var(--accent); }
+.spent { color: var(--text); }
 .income-total { display: block; text-align: right; }
 .filter > p { text-align: right; }
 .week-row button { justify-content: flex-start; }

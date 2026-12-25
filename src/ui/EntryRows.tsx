@@ -23,7 +23,7 @@ export function EntryRows({ entries, title, note, onEdit }: Props) {
             {e.kind === 'income' ? (
               <strong className="income">+{won(e.item.amount)}</strong>
             ) : (
-              <strong>{won(e.item.amount)}</strong>
+              <strong className="spent">{won(e.item.amount)}</strong>
             )}
           </button>
         </li>

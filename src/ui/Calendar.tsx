@@ -40,7 +40,7 @@ export function Calendar({ period, today, expenses, incomes, selected, onSelect 
                 onClick={() => onSelect(date === selected ? null : date)}
               >
                 <span className="day-number">{label}</span>
-                <span className="day-total">{total > 0 && shortAmount(total)}</span>
+                <span className="day-total spent">{total > 0 && shortAmount(total)}</span>
                 {earned > 0 && <span className="day-total income">+{shortAmount(earned)}</span>}
               </button>
             );

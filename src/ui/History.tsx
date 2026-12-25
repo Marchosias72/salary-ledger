@@ -92,7 +92,8 @@ export function History({ data, month, today, onEdit, onAdd }: Props) {
               <span>
                 {earned.length > 0 && <span className="income">+{won(totalOf(earned))}</span>}
                 {earned.length > 0 && spent.length > 0 && ' · '}
-                {(spent.length > 0 || earned.length === 0) && won(totalOf(spent))}
+                {spent.length > 0 && <span className="spent">{won(totalOf(spent))}</span>}
+                {spent.length === 0 && earned.length === 0 && won(0)}
               </span>
             </div>
             {entries.length === 0 && (
