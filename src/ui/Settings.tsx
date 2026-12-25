@@ -13,6 +13,7 @@ import {
 } from '../logic/budget';
 import type { Update } from '../useLedger';
 import type { Sync } from '../useSync';
+import { AppVersion } from './AppVersion';
 import { BudgetEditor } from './BudgetEditor';
 import { DataManager } from './DataManager';
 import { MoneyField, MoneyInput } from './MoneyInput';
@@ -217,6 +218,7 @@ export function Settings({ data, currentMonth, today, update, replace, sync, not
 
       <SyncSettings sync={sync} notify={notify} />
       <DataManager data={data} today={today} replace={replace} synced={sync.info !== null} notify={notify} />
+      <AppVersion />
     </>
   );
 }

@@ -31,6 +31,7 @@ const contentSecurityPolicy: Plugin = {
 export default defineConfig({
   // 하위 경로(예: GitHub Pages)에 올려도 동작하도록 상대 경로를 쓴다.
   base: './',
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     contentSecurityPolicy,
