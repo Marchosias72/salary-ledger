@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Expense } from './logic/budget';
+import { monthOf } from './logic/dates';
+import { DataManager } from './ui/DataManager';
+import { ExpenseDialog } from './ui/ExpenseDialog';
+import { History } from './ui/History';
+import { Home } from './ui/Home';
+import { MonthNav } from './ui/MonthNav';
+import { Records } from './ui/Records';
+import { Settings } from './ui/Settings';
+import { useLedger, useToday } from './useLedger';
+import { useSync } from './useSync';
+
+type Tab = 'home' | 'history' | 'records' | 'settings';
+type Toast = { key: number; text: string; undo?: () => void };
+
+const TOAST_MS = 7_000;
+
+/** 입력 칸은 벗어날 때 저장된다. iOS는 버튼을 눌러도 칸을 벗어나지 않아 직접 벗어나게 한다. */
+const finishTyping = () => (document.activeElement as HTMLElement | null)?.blur();
+
+export function App() {
+  const today = useToday();
+  const { data, loadError, saveError, changes, adopt, update, replace } = useLedger();
+  const sync = useSync(changes, adopt);
+  const [tab, setTab] = useState<Tab>('home');
+  /** null이면 항상 이번 달을 따라간다. */
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Expense | 'new' | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+
+  const notify = useCallback((text: string, undo?: () => void) => setToast({ key: Date.now(), text, undo }), []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    // 최신 Chrome의 scrollTo는 Promise를 돌려주므로 반환하지 않는다.
+    window.scrollTo(0, 0);
+  }, [tab]);
+
+  useEffect(() => {
+    const onHide = () => document.hidden && finishTyping();
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, []);
+
+  const toastView = toast && (
+    <div className="toast" role="status" key={toast.key}>
+      <span>{toast.text}</span>
+      {toast.undo && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.undo!();
+            setToast(null);
+          }}
+        >
+          취소
+        </button>
+      )}
+    </div>
+  );
+
+  if (!data) {
+    return (
+      <main>
+        {loadError ? (
+          <>
+            <p className="notice" role="alert">
+              저장된 데이터를 읽지 못했습니다. ({loadError}) 내보낸 파일이 있으면 가져와서 복구할 수 있습니다.
+            </p>
+            <DataManager data={null} today={today} replace={replace} notify={notify} />
+          </>
+        ) : (
+          <p className="empty">불러오는 중</p>
+        )}
+        {toastView}
+      </main>
+    );
+  }
+
+  const current = monthOf(today, data.period);
+  const month = pickedMonth ?? current;
+  const changeMonth = (next: string) => setPickedMonth(next === current ? null : next);
+
+  async function saveExpense(expense: Expense) {
+    const isEdit = editing !== 'new';
+    const ok = await update((d) => ({
+      ...d,
+      expenses: d.expenses.some((e) => e.id === expense.id)
+        ? d.expenses.map((e) => (e.id === expense.id ? expense : e))
+        : [...d.expenses, expense],
+    }));
+    if (ok) {
+      setEditing(null);
+      notify(isEdit ? '지출을 수정했습니다.' : '지출을 저장했습니다.');
+    }
+    return ok;
+  }
+
+  async function deleteExpense(expense: Expense) {
+    const index = data!.expenses.findIndex((e) => e.id === expense.id);
+    const original = data!.expenses[index];
+    const ok = await update((d) => ({ ...d, expenses: d.expenses.filter((e) => e.id !== expense.id) }));
+    setEditing(null);
+    if (!ok) return;
+    notify('지출을 삭제했습니다.', () =>
+      update((d) =>
+        d.expenses.some((e) => e.id === original.id)
+          ? d
+          : { ...d, expenses: d.expenses.toSpliced(index, 0, original) },
+      ),
+    );
+  }
+
+  const openAdd = () => {
+    finishTyping();
+    setEditing('new');
+  };
+
+  const openTab = (id: Tab) => {
+    finishTyping();
+    setTab(id);
+  };
+
+  const tabButton = (id: Tab, label: string) => (
+    <button type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => openTab(id)}>
+      {label}
+    </button>
+  );
+
+  return (
+    <>
+      <main>
+        {saveError && (
+          <p className="notice" role="alert">
+            저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요. ({saveError})
+          </p>
+        )}
+        {sync.error && sync.error.kind !== 'offline' && tab !== 'settings' && (
+          <p className="notice" role="alert">
+            다른 기기와 맞추지 못했습니다. {sync.error.message}
+            <button type="button" className="quiet" onClick={() => openTab('settings')}>
+              설정 열기
+            </button>
+          </p>
+        )}
+        {(tab === 'home' || tab === 'history') && (
+          <MonthNav month={month} current={current} rule={data.period} onChange={changeMonth} />
+        )}
+        {tab === 'home' && <Home data={data} month={month} today={today} onSetUp={() => openTab('settings')} />}
+        {tab === 'history' && <History data={data} month={month} onEdit={setEditing} />}
+        {tab === 'records' && (
+          <Records
+            data={data}
+            today={today}
+            onOpen={(m) => {
+              changeMonth(m);
+              setTab('home');
+            }}
+          />
+        )}
+        {tab === 'settings' && (
+          <Settings
+            data={data}
+            currentMonth={current}
+            today={today}
+            update={update}
+            replace={replace}
+            sync={sync}
+            notify={notify}
+          />
+        )}
+      </main>
+
+      <nav className="tabs" aria-label="화면">
+        {tabButton('home', '이번 달')}
+        {tabButton('history', '내역')}
+        <button type="button" className="add" aria-label="지출 추가" onClick={openAdd}>
+          +
+        </button>
+        {tabButton('records', '기록')}
+        {tabButton('settings', '설정')}
+      </nav>
+
+      {editing && (
+        <ExpenseDialog
+          data={data}
+          today={today}
+          expense={editing === 'new' ? undefined : editing}
+          onSave={saveExpense}
+          onDelete={deleteExpense}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {toastView}
+    </>
+  );
+}

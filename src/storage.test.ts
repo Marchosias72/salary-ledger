@@ -1,0 +1,79 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { changePlan, type Expense } from './logic/budget';
+import { createInitialData } from './logic/initialData';
+import { parseBackup } from './logic/validate';
+import { loadData, loadSync, replaceData, restoreSync, saveSyncTarget, syncStore, updateData } from './storage';
+
+const expense = (id: string): Expense => ({ id, date: '2026-12-25', categoryId: 'food', amount: 9_000, memo: '점심' });
+const add = (id: string) => updateData((d) => ({ ...d, expenses: [...d.expenses, expense(id)] }));
+
+describe('저장소', () => {
+  it('처음에는 초기 데이터를 만들고, 동시에 저장해도 빠뜨리지 않는다', async () => {
+    expect(await loadData()).toEqual(createInitialData());
+    await Promise.all(['a', 'b', 'c'].map(add));
+    expect((await loadData()).expenses.map((e) => e.id).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('변경 중 오류가 나면 기존 데이터를 지킨다', async () => {
+    const before = await loadData();
+    await expect(updateData(() => { throw new Error('실패'); })).rejects.toThrow('실패');
+    expect(await loadData()).toEqual(before);
+  });
+
+  it('내보낸 파일을 다시 가져오면 똑같다', async () => {
+    const data = changePlan({ ...createInitialData(), expenses: [expense('x')] }, '2027-02', (p) => ({
+      ...p,
+      income: { gross: 2_000_000, taxRate: 0.033 },
+    }));
+    await replaceData(parseBackup(JSON.stringify(data)));
+    expect(await loadData()).toEqual(data);
+  });
+});
+
+describe('동기화 상태 저장', () => {
+  const target = { repo: 'me/ledger', token: 'token_1' };
+
+  it('맞추는 동안 적은 지출을 지키고, 연결을 끊으면 토큰을 지운다', async () => {
+    await replaceData(createInitialData());
+    await saveSyncTarget(target);
+    const { data } = await syncStore.read();
+    await add('late');
+    const merged = { ...data, expenses: [expense('remote')] };
+    const next = await syncStore.commit(data, merged, target);
+    expect(next!.expenses.map((e) => e.id).sort()).toEqual(['late', 'remote']);
+    expect(await loadData()).toEqual(next);
+    expect((await loadSync())!.base).toEqual(merged);
+
+    // 토큰만 바꾸면 이어서 맞추고, 다른 저장소면 처음부터 맞춘다.
+    await saveSyncTarget({ ...target, token: 'token_2' });
+    expect(await loadSync()).toMatchObject({ token: 'token_2', base: merged });
+    await saveSyncTarget({ ...target, repo: 'me/other' });
+    expect((await loadSync())!.base).toBeNull();
+
+    await restoreSync(null);
+    expect(await loadSync()).toBeNull();
+    expect(await syncStore.commit(data, data, target)).toBeNull();
+    expect((await loadData()).expenses).toHaveLength(2);
+  });
+});
+
+describe('가져오기 검사', () => {
+  const broken = (change: (d: any) => void) => {
+    const d = structuredClone({ ...createInitialData(), expenses: [expense('x')] });
+    change(d);
+    return () => parseBackup(JSON.stringify(d));
+  };
+
+  it('잘못된 파일을 거부한다', () => {
+    expect(() => parseBackup('가나다')).toThrow('JSON');
+    expect(() => parseBackup('{}')).toThrow('내보낸 파일이 아닙니다');
+    expect(broken((d) => (d.version = 2))).toThrow('버전');
+    expect(broken((d) => (d.expenses[0].amount = 1.5))).toThrow('지출 금액');
+    expect(broken((d) => (d.expenses[0].date = '2027-02-30'))).toThrow('지출 날짜');
+    expect(broken((d) => (d.expenses[0].categoryId = '없음'))).toThrow('지출 항목');
+    expect(broken((d) => d.expenses.push(d.expenses[0]))).toThrow('지출 기록');
+    expect(broken((d) => (d.plans['2000-01'].income.gross = '많이'))).toThrow('월급');
+    expect(broken((d) => (d.plans = {}))).toThrow('월별 설정');
+  });
+});

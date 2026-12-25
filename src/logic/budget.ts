@@ -1,0 +1,191 @@
+import { addMonths, daysBetween, monthOf, periodOf, weekOf, type Period, type PeriodRule } from './dates';
+
+export type Expense = {
+  id: string;
+  date: string; // YYYY-MM-DD
+  categoryId: string;
+  amount: number; // 정수, 원
+  memo?: string;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  /** 숫자, 또는 구독료 합계 / 다른 항목을 뺀 나머지 */
+  budget: number | 'subscriptionsTotal' | 'remainder';
+  mode: 'auto' | 'manual';
+  isLiving?: boolean;
+  isSavings?: boolean;
+};
+
+export type Subscription = { id: string; name: string; amount: number };
+
+/** 한 시점의 월급·예산·구독 설정 */
+export type Plan = {
+  income: { gross: number; taxRate: number };
+  categories: Category[];
+  subscriptions: Subscription[];
+};
+
+export type AppData = {
+  version: 1;
+  period: PeriodRule;
+  /** 자동 항목을 반영하기 시작하는 달 */
+  startMonth: string;
+  /** 설정이 바뀐 달 → 그 달부터 적용되는 설정 */
+  plans: Record<string, Plan>;
+  expenses: Expense[];
+};
+
+export type Status = '초과' | '자동 반영' | '주의' | '여유';
+
+export type CategorySummary = {
+  category: Category;
+  budget: number;
+  spent: number;
+  left: number;
+  status: Status;
+  /** 자동 항목인데 직접 적은 기록이 예산 금액을 대신한 경우 */
+  overridden: boolean;
+};
+
+export type MonthSummary = {
+  month: string;
+  period: Period;
+  position: 'past' | 'current' | 'future';
+  net: number;
+  categories: CategorySummary[];
+  overBudget: boolean;
+  livingBudget: number;
+  livingSpent: number;
+  livingLeft: number;
+  /** 지난달이면 null */
+  daysLeft: number | null;
+  dailyAllowance: number | null;
+  weeklyLimit: number;
+  weekSpent: number;
+  spent: number;
+  saved: number;
+  /** 실수령액 − 쓴 돈 − 저축 */
+  remaining: number;
+};
+
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+
+export const netIncome = ({ gross, taxRate }: Plan['income']) => gross - Math.round(gross * taxRate);
+
+export const subscriptionsTotal = (plan: Plan) => sum(plan.subscriptions.map((s) => s.amount));
+
+export function budgetsOf(plan: Plan): Record<string, number> {
+  const budgets: Record<string, number> = {};
+  for (const c of plan.categories) {
+    if (c.budget === 'subscriptionsTotal') budgets[c.id] = subscriptionsTotal(plan);
+    else if (c.budget !== 'remainder') budgets[c.id] = c.budget;
+  }
+  const rest = netIncome(plan.income) - sum(Object.values(budgets));
+  for (const c of plan.categories) if (c.budget === 'remainder') budgets[c.id] = rest;
+  return budgets;
+}
+
+/** 그 달에 적용되는 설정: 그 달 또는 그 이전에 마지막으로 바뀐 설정 */
+export function planFor(data: AppData, month: string): Plan {
+  const keys = Object.keys(data.plans).sort();
+  return data.plans[keys.filter((k) => k <= month).pop() ?? keys[0]];
+}
+
+/** 설정을 이번 달부터 바꾼다. 지난달에 적용된 설정은 그대로 남는다. */
+export function changePlan(data: AppData, currentMonth: string, change: (plan: Plan) => Plan): AppData {
+  const next = change(planFor(data, currentMonth));
+  const past = Object.entries(data.plans).filter(([month]) => month < currentMonth);
+  return { ...data, plans: { ...Object.fromEntries(past), [currentMonth]: next } };
+}
+
+function statusOf(category: Category, spent: number, budget: number): Status {
+  if (spent > budget) return '초과';
+  if (category.mode === 'auto') return '자동 반영';
+  if (spent > 0 && spent >= budget * 0.8) return '주의';
+  return '여유';
+}
+
+const inRange = (expenses: Expense[], start: string, end: string) =>
+  expenses.filter((e) => e.date >= start && e.date <= end);
+
+export function summarizeMonth(data: AppData, month: string, today: string): MonthSummary {
+  const plan = planFor(data, month);
+  const budgets = budgetsOf(plan);
+  const period = periodOf(month, data.period);
+  const records = inRange(data.expenses, period.start, period.end);
+
+  const categories = plan.categories.map((category): CategorySummary => {
+    const own = records.filter((e) => e.categoryId === category.id);
+    const budget = budgets[category.id];
+    const auto = category.mode === 'auto' && month >= data.startMonth;
+    const spent = own.length > 0 ? sum(own.map((e) => e.amount)) : auto ? budget : 0;
+    return {
+      category,
+      budget,
+      spent,
+      left: budget - spent,
+      status: statusOf(category, spent, budget),
+      overridden: auto && own.length > 0,
+    };
+  });
+
+  const living = categories.filter((c) => c.category.isLiving);
+  const livingBudget = sum(living.map((c) => c.budget));
+  const livingSpent = sum(living.map((c) => c.spent));
+  const livingLeft = livingBudget - livingSpent;
+
+  const position = today > period.end ? 'past' : today < period.start ? 'future' : 'current';
+  const daysLeft =
+    position === 'past' ? null : position === 'future' ? period.days : daysBetween(today, period.end) + 1;
+
+  const week = weekOf(today);
+  const livingIds = new Set(living.map((c) => c.category.id));
+  const weekSpent = sum(
+    inRange(data.expenses, week.start, week.end)
+      .filter((e) => livingIds.has(e.categoryId))
+      .map((e) => e.amount),
+  );
+
+  const net = netIncome(plan.income);
+  const saved = sum(categories.filter((c) => c.category.isSavings).map((c) => c.spent));
+  const spent = sum(categories.filter((c) => !c.category.isSavings).map((c) => c.spent));
+
+  return {
+    month,
+    period,
+    position,
+    net,
+    categories,
+    overBudget: categories.some((c) => c.category.budget === 'remainder' && c.budget < 0),
+    livingBudget,
+    livingSpent,
+    livingLeft,
+    daysLeft,
+    dailyAllowance: daysLeft === null ? null : Math.max(0, Math.floor(livingLeft / daysLeft / 100) * 100),
+    weeklyLimit: Math.round((livingBudget * 7) / period.days / 100) * 100,
+    weekSpent,
+    spent,
+    saved,
+    remaining: net - spent - saved,
+  };
+}
+
+export type HistoryRow = MonthSummary & { cumulativeSaved: number };
+
+/** 처음 기록한 달(또는 시작 월)부터 이번 달까지. 최근 달이 먼저 온다. */
+export function monthlyHistory(data: AppData, today: string): HistoryRow[] {
+  const current = monthOf(today, data.period);
+  const firstExpense = data.expenses.reduce((min, e) => (e.date < min ? e.date : min), today);
+  const candidates = [monthOf(firstExpense, data.period), data.startMonth, current];
+  let month = candidates.sort()[0];
+  const rows: HistoryRow[] = [];
+  let cumulativeSaved = 0;
+  for (; month <= current; month = addMonths(month, 1)) {
+    const summary = summarizeMonth(data, month, today);
+    cumulativeSaved += summary.saved;
+    rows.push({ ...summary, cumulativeSaved });
+  }
+  return rows.reverse();
+}

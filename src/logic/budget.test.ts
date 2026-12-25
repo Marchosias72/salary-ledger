@@ -1,0 +1,175 @@
+import { describe, expect, it } from 'vitest';
+import { budgetsOf, changePlan, monthlyHistory, netIncome, planFor, summarizeMonth, type AppData } from './budget';
+import { createSampleData as createInitialData } from './sampleData';
+
+const TODAY = '2026-12-25';
+
+const RECORDS: [string, string, number][] = [
+  ['2026-12-24', 'food', 9_000],
+  ['2027-01-02', 'rent', 380_000],
+  ['2027-01-03', 'food', 8_500],
+  ['2027-01-05', 'food', 12_000],
+  ['2027-01-10', 'utilities', 45_000],
+  ['2027-01-31', 'leisure', 250_000],
+  ['2027-02-01', 'food', 999],
+];
+
+const withRecords = (data: AppData, records: [string, string, number][]): AppData => ({
+  ...data,
+  expenses: records.map(([date, categoryId, amount], i) => ({ id: String(i), date, categoryId, amount })),
+});
+
+const find = (s: ReturnType<typeof summarizeMonth>, id: string) =>
+  s.categories.find((c) => c.category.id === id)!;
+
+describe('예산', () => {
+  const plan = planFor(createInitialData(), '2027-01');
+
+  it('실수령액, 구독료, 예비비', () => {
+    expect(netIncome(plan.income)).toBe(1_800_000);
+    expect(budgetsOf(plan).subscriptions).toBe(15_500);
+    expect(budgetsOf(plan).reserve).toBe(281_050);
+  });
+
+  it('예산이 월급을 넘으면 경고한다', () => {
+    const data = changePlan(createInitialData(), '2026-12', (p) => ({
+      ...p,
+      categories: p.categories.map((c) => (c.id === 'food' ? { ...c, budget: 700_000 } : c)),
+    }));
+    const s = summarizeMonth(data, '2027-01', TODAY);
+    expect(find(s, 'reserve').budget).toBe(-18_950);
+    expect(s.overBudget).toBe(true);
+    expect(summarizeMonth(createInitialData(), '2027-01', TODAY).overBudget).toBe(false);
+  });
+});
+
+describe('1일 시작', () => {
+  const base: AppData = { ...createInitialData(), period: { payDay: 1, adjust: 'none' } };
+
+  it('지출 기록이 없을 때', () => {
+    const s = summarizeMonth(base, '2027-01', TODAY);
+    expect(s).toMatchObject({
+      livingLeft: 623_450,
+      dailyAllowance: 20_100,
+      weeklyLimit: 140_800,
+      spent: 445_500,
+      saved: 300_000,
+    });
+  });
+
+  it('기록이 있을 때', () => {
+    const s = summarizeMonth(withRecords(base, RECORDS), '2027-01', TODAY);
+    expect(find(s, 'rent')).toMatchObject({ spent: 380_000, overridden: true });
+    expect(find(s, 'food').spent).toBe(20_500);
+    expect(find(s, 'leisure')).toMatchObject({ left: -26_550, status: '초과' });
+    expect(find(s, 'utilities').status).toBe('주의');
+    expect(s).toMatchObject({
+      livingLeft: 352_950,
+      dailyAllowance: 11_300,
+      weekSpent: 9_000,
+      spent: 741_000,
+    });
+  });
+});
+
+describe('월급날(25일) 시작', () => {
+  it('기간 밖의 기록은 세지 않는다', () => {
+    const s = summarizeMonth(withRecords(createInitialData(), RECORDS), '2027-01', TODAY);
+    expect(s.period).toEqual({ start: '2027-01-25', end: '2027-02-24', days: 31 });
+    expect(find(s, 'food').spent).toBe(999);
+    expect(find(s, 'leisure').spent).toBe(250_000);
+    expect(find(s, 'rent')).toMatchObject({ spent: 400_000, status: '자동 반영', overridden: false });
+    expect(s.position).toBe('future');
+  });
+
+  it('이번 달은 오늘을 포함한 남은 일수로 나눈다', () => {
+    const data = createInitialData();
+    // 12월은 12-24 ~ 01-24, 32일
+    expect(summarizeMonth(data, '2026-12', TODAY)).toMatchObject({
+      position: 'current',
+      daysLeft: 31,
+      dailyAllowance: 20_100,
+      weeklyLimit: 136_400,
+    });
+    expect(summarizeMonth(data, '2026-12', '2027-01-24').daysLeft).toBe(1);
+  });
+
+  it('지난달은 하루 쓸 수 있는 돈이 없다', () => {
+    const s = summarizeMonth(createInitialData(), '2026-11', TODAY);
+    expect(s).toMatchObject({ position: 'past', daysLeft: null, dailyAllowance: null });
+  });
+
+  it('생활비를 넘기면 하루 쓸 수 있는 돈은 0원이다', () => {
+    const s = summarizeMonth(withRecords(createInitialData(), [[TODAY, 'food', 700_000]]), '2026-12', TODAY);
+    expect(s.livingLeft).toBe(-76_550);
+    expect(s.dailyAllowance).toBe(0);
+  });
+
+  it('시작 월 전에는 자동 항목을 반영하지 않는다', () => {
+    expect(summarizeMonth(createInitialData(), '2026-12', TODAY)).toMatchObject({ spent: 0, saved: 0 });
+  });
+
+  it('주간 사용액은 달이 바뀌어도 월~일로 이어진다', () => {
+    const data = withRecords(createInitialData(), [
+      ['2026-12-20', 'food', 1],
+      ['2026-12-21', 'food', 10],
+      ['2026-12-24', 'leisure', 100],
+      ['2026-12-27', 'food', 1_000],
+      ['2026-12-27', 'fuel', 5_000],
+      ['2026-12-28', 'food', 10_000],
+    ]);
+    expect(summarizeMonth(data, '2026-12', TODAY).weekSpent).toBe(1_110);
+  });
+});
+
+describe('상태 경계', () => {
+  const status = (amount: number) =>
+    find(summarizeMonth(withRecords(createInitialData(), [[TODAY, 'utilities', amount]]), '2026-12', TODAY), 'utilities')
+      .status;
+
+  it('80%부터 주의, 예산을 넘어야 초과', () => {
+    expect(status(39_999)).toBe('여유');
+    expect(status(40_000)).toBe('주의');
+    expect(status(50_000)).toBe('주의');
+    expect(status(50_001)).toBe('초과');
+  });
+});
+
+describe('지난달 기록 보존', () => {
+  const setGross = (data: AppData, month: string, gross: number) =>
+    changePlan(data, month, (p) => ({ ...p, income: { ...p.income, gross } }));
+
+  it('변경은 이번 달부터 적용되고 지난달은 그대로다', () => {
+    let data = setGross(createInitialData(), '2027-02', 2_500_000);
+    data = setGross(data, '2027-04', 1_000_000);
+    const gross = (m: string) => planFor(data, m).income.gross;
+    expect(['2027-01', '2027-02', '2027-03', '2027-04', '2027-05'].map(gross)).toEqual([
+      2_000_000, 2_500_000, 2_500_000, 1_000_000, 1_000_000,
+    ]);
+  });
+
+  it('첫 변경도 그 전 달에는 영향을 주지 않는다', () => {
+    const data = setGross(createInitialData(), '2026-12', 2_500_000);
+    expect(planFor(data, '2026-11').income.gross).toBe(2_000_000);
+    expect(planFor(data, '2027-01').income.gross).toBe(2_500_000);
+  });
+});
+
+describe('월별 기록', () => {
+  it('저축을 누적하고 최근 달을 먼저 보여준다', () => {
+    const data = withRecords(createInitialData(), [
+      ['2026-12-26', 'food', 9_000],
+      ['2027-02-26', 'savings', 100_000],
+    ]);
+    const rows = monthlyHistory(data, '2027-03-02');
+    expect(rows.map((r) => [r.month, r.spent, r.saved, r.remaining, r.cumulativeSaved])).toEqual([
+      ['2027-02', 445_500, 100_000, 1_254_500, 400_000],
+      ['2027-01', 445_500, 300_000, 1_054_500, 300_000],
+      ['2026-12', 9_000, 0, 1_791_000, 0],
+    ]);
+  });
+
+  it('시작 월 전이면 이번 달만 나온다', () => {
+    expect(monthlyHistory(createInitialData(), TODAY).map((r) => r.month)).toEqual(['2026-12']);
+  });
+});

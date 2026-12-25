@@ -1,0 +1,101 @@
+import type { AppData } from './logic/budget';
+import { createInitialData } from './logic/initialData';
+import { parseAppData } from './logic/validate';
+import type { SyncState, SyncStore } from './sync/engine';
+import type { Target } from './sync/github';
+import { mergeData } from './sync/merge';
+
+const DB_NAME = 'salary-ledger';
+const STORE = 'state';
+const DATA = 'data';
+const SYNC = 'sync';
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+type Saved = { data: unknown; sync: SyncState | null };
+
+/** 읽고 바꾸고 쓰는 일을 한 트랜잭션에서 처리해, 탭이 여러 개여도 서로 덮어쓰지 않는다. */
+async function transact<T>(work: (saved: Saved, store: IDBObjectStore) => T): Promise<T> {
+  const db = await open();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      let result: T;
+      let failure: unknown;
+      const data = store.get(DATA);
+      const sync = store.get(SYNC);
+      sync.onsuccess = () => {
+        try {
+          result = work({ data: data.result, sync: sync.result ?? null }, store);
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(failure ?? tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+const parseSaved = (value: unknown) => (value === undefined ? createInitialData() : parseAppData(value));
+
+export const updateData = (change: (data: AppData) => AppData): Promise<AppData> =>
+  transact((saved, store) => {
+    const current = parseSaved(saved.data);
+    const next = change(current);
+    if (next !== current || saved.data === undefined) store.put(next, DATA);
+    return next;
+  });
+
+export const loadData = () => updateData((data) => data);
+
+/** 저장된 데이터가 손상됐어도 백업으로 되돌릴 수 있도록 기존 값을 검사하지 않고 바꾼다. */
+export const replaceData = (data: AppData): Promise<AppData> =>
+  transact((_, store) => {
+    store.put(data, DATA);
+    return data;
+  });
+
+export const loadSync = (): Promise<SyncState | null> => transact(({ sync }) => sync);
+
+/** 연결 정보를 바꾸고 이전 상태를 돌려준다. 같은 저장소에 토큰만 바꾸면 맞춘 기록을 이어 간다. */
+export const saveSyncTarget = (target: Target): Promise<SyncState | null> =>
+  transact(({ sync }, store) => {
+    const kept = sync?.repo === target.repo ? sync : { base: null, lastSyncedAt: null };
+    store.put({ ...kept, ...target } satisfies SyncState, SYNC);
+    return sync;
+  });
+
+export const restoreSync = (state: SyncState | null): Promise<void> =>
+  transact((_, store) => {
+    if (state) store.put(state, SYNC);
+    else store.delete(SYNC);
+  });
+
+export const syncStore: SyncStore = {
+  read: () => transact(({ data, sync }) => ({ data: parseSaved(data), sync })),
+  commit: (snapshot, merged, target) =>
+    transact((saved, store) => {
+      const { sync } = saved;
+      if (!sync || sync.repo !== target.repo || sync.token !== target.token) return null;
+      const next = mergeData(snapshot, parseSaved(saved.data), merged);
+      store.put(next, DATA);
+      store.put({ ...sync, base: merged, lastSyncedAt: Date.now() } satisfies SyncState, SYNC);
+      return next;
+    }),
+};
