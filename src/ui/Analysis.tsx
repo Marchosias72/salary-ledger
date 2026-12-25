@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dayWithWeekday, monthLabel, won } from '../format';
+import { dayWithWeekday, monthLabel, monthName, won } from '../format';
 import { categoryShares, spendingTrend } from '../logic/analysis';
 import type { AppData, Entry } from '../logic/budget';
 import { addMonths } from '../logic/dates';
@@ -26,8 +26,7 @@ export function Analysis({ data, month, currentMonth, today, onEdit }: Props) {
   // 매달 같은 자동 항목이 아니라, 스스로 쓴 곳을 짚어 준다.
   const most = rows.find((r) => r.category.mode === 'manual');
   const isCurrent = month === currentMonth;
-  const monthName = (m: string) => `${Number(m.slice(5))}월`;
-  const before = isCurrent ? '지난달' : monthName(addMonths(month, -1));
+  const before = isCurrent ? '지난달' : monthName(addMonths(month, -1), data.period);
   const recorded = trend.current.at(-1) ?? 0;
 
   const headline =
@@ -63,7 +62,7 @@ export function Analysis({ data, month, currentMonth, today, onEdit }: Props) {
           {(recorded > 0 || trend.previous) && (
             <TrendChart
               trend={trend}
-              currentName={isCurrent ? '이번 달' : monthName(month)}
+              currentName={isCurrent ? '이번 달' : monthName(month, data.period)}
               previousName={before}
             />
           )}
@@ -86,7 +85,7 @@ export function Analysis({ data, month, currentMonth, today, onEdit }: Props) {
               )}
             </h2>
             <p className="hint">
-              {monthLabel(month)} 쓴 돈 {won(total)}. 저축은 빼고 자동 항목은 넣은 금액입니다.
+              {monthLabel(month, data.period)} 쓴 돈 {won(total)}. 저축은 빼고 자동 항목은 넣은 금액입니다.
             </p>
             <div className="segments compact" role="group" aria-label="그래프 종류">
               <button type="button" aria-pressed={chart === 'donut'} onClick={() => setChart('donut')}>

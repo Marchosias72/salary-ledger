@@ -72,6 +72,12 @@ export function monthOf(date: string, rule: PeriodRule): string {
   return month;
 }
 
+/**
+ * 화면에 부르는 달. 저장된 달은 월급을 받은 달이지만, 월급날이 하순이면 날이 더 많은 다음 달로 부른다.
+ * 예: '2026-12'(12-24 ~ 01-24)는 2027년 1월. 저장된 기록은 그대로 두고 이름만 바꾼다.
+ */
+export const shownMonth = (month: string, rule: PeriodRule) => (rule.payDay > 15 ? addMonths(month, 1) : month);
+
 /** 날짜가 속한 일요일~토요일. 달력과 주간 식비가 함께 쓴다. */
 export function weekOf(date: string): { start: string; end: string } {
   const start = addDays(date, -weekday(date));

@@ -149,7 +149,7 @@ export function Settings({ data, currentMonth, today, update, replace, sync, bac
     <>
       <header className="page-head">
         <h1>설정</h1>
-        <p>바꾼 내용은 바로 저장되고 {monthLabel(currentMonth)}부터 적용됩니다. 지난달은 바뀌지 않습니다.</p>
+        <p>바꾼 내용은 바로 저장되고 {monthLabel(currentMonth, data.period)}부터 적용됩니다. 지난달은 바뀌지 않습니다.</p>
       </header>
 
       {reserve && budgets[reserve.id] < 0 && (

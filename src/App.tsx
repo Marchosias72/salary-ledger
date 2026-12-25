@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppData, Entry } from './logic/budget';
+import { monthName } from './format';
 import { applyCarry, undoCarry, type CarryChoice } from './logic/carry';
 import { monthOf } from './logic/dates';
 import { Analysis } from './ui/Analysis';
@@ -137,7 +138,7 @@ export function App() {
     finishTyping();
     if (!(await update((d) => applyCarry(d, from, choice, amount)))) return;
     const text = { savings: '저축에 더했습니다.', reserve: '예비비에 더했습니다.', keep: '그대로 두었습니다.' }[choice];
-    notify(`${Number(from.slice(5))}월에 남은 돈을 ${text}`, () => update((d) => undoCarry(d, from)));
+    notify(`${monthName(from, data!.period)}에 남은 돈을 ${text}`, () => update((d) => undoCarry(d, from)));
   }
 
   const openAdd = (date?: string) => {

@@ -1,5 +1,5 @@
 import { summarizeMonth, type AppData, type Income } from './budget';
-import { addMonths, monthOf, periodOf } from './dates';
+import { addMonths, monthOf, periodOf, shownMonth } from './dates';
 
 /** 남은 돈을 넘길 곳. 'keep'은 넘기지 않고 그달 기록으로만 둔다. */
 export type CarryChoice = 'savings' | 'reserve' | 'keep';
@@ -34,7 +34,7 @@ export function applyCarry(data: AppData, month: string, choice: CarryChoice, am
   const income: Income = {
     id: carryId(month),
     date: periodOf(addMonths(month, 1), data.period).start,
-    source: `${Number(month.slice(5))}월 남은 돈`,
+    source: `${Number(shownMonth(month, data.period).slice(5))}월 남은 돈`,
     use: choice,
     amount,
   };

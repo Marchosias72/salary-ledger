@@ -1,4 +1,4 @@
-import { dayLabel, monthLabel, shortDay, won } from '../format';
+import { dayLabel, monthLabel, monthName, shortDay, won } from '../format';
 import { FOOD_ID, summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
 import { carriedInto, pendingCarry, type CarryChoice } from '../logic/carry';
 import { periodOf } from '../logic/dates';
@@ -78,7 +78,8 @@ export function Home({ data, month, today, onSetUp, onCarry }: Props) {
       {pending && (
         <CarryOver
           key={`${pending.month} ${pending.amount}`}
-          {...pending}
+          name={monthName(pending.month, data.period)}
+          amount={pending.amount}
           onChoose={(choice, amount) => onCarry(pending.month, choice, amount)}
         />
       )}
@@ -149,7 +150,7 @@ export function Home({ data, month, today, onSetUp, onCarry }: Props) {
       <section className="week">
         <div className="line">
           <h2>
-            {s.position === 'current' ? '이번 달' : `${Number(month.slice(5))}월`}{' '}
+            {s.position === 'current' ? '이번 달' : monthName(month, data.period)}{' '}
             {s.flexible.parts.map((p) => p.category.name).join(' + ')}
           </h2>
           <strong className={s.flexible.left < 0 ? 'negative' : ''}>{leftText(s.flexible.left)}</strong>
@@ -195,7 +196,7 @@ export function Home({ data, month, today, onSetUp, onCarry }: Props) {
         <h2 className="section-title">항목별 예산</h2>
         {month < data.startMonth && (
           <p className="hint">
-            자동 항목은 {monthLabel(data.startMonth)}({dayLabel(periodOf(data.startMonth, data.period).start)}
+            자동 항목은 {monthLabel(data.startMonth, data.period)}({dayLabel(periodOf(data.startMonth, data.period).start)}
             )부터 반영됩니다.
           </p>
         )}

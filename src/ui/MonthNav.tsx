@@ -11,7 +11,7 @@ export function MonthNav({ month, current, rule, onChange }: Props) {
         ‹
       </button>
       <div>
-        <h1>{monthLabel(month)}</h1>
+        <h1>{monthLabel(month, rule)}</h1>
         <p>
           {dayLabel(period.start)} ~ {dayLabel(period.end)}
           {month !== current && (

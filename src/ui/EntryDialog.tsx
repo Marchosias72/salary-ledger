@@ -109,7 +109,7 @@ export function EntryDialog({ data, today, entry, initialDate, onSave, onDelete,
           </div>
           {replacesAuto && (
             <p className="hint">
-              자동 항목입니다. {monthLabel(month)}에는 예산 {won(budgetsOf(plan)[categoryId])} 대신 직접 적은 금액으로
+              자동 항목입니다. {monthLabel(month, data.period)}에는 예산 {won(budgetsOf(plan)[categoryId])} 대신 직접 적은 금액으로
               계산합니다.
             </p>
           )}
@@ -138,7 +138,7 @@ export function EntryDialog({ data, today, entry, initialDate, onSave, onDelete,
           <input id="expense-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           {dateOk && (
             <p className="hint">
-              {monthLabel(month)} {isIncome ? '수입으로' : '지출로'} 계산합니다.
+              {monthLabel(month, data.period)} {isIncome ? '수입으로' : '지출로'} 계산합니다.
             </p>
           )}
         </div>

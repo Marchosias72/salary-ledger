@@ -1,4 +1,4 @@
-import { monthLabel, won } from '../format';
+import { monthLabel, monthName, won } from '../format';
 import { monthlyHistory, type AppData } from '../logic/budget';
 import { carriedFrom, carriedInto } from '../logic/carry';
 import { monthOf } from '../logic/dates';
@@ -22,7 +22,7 @@ export function Records({ data, today, onOpen }: { data: AppData; today: string;
         {rows.map((r) => (
           <li key={r.month}>
             <div className="line">
-              <h2>{monthLabel(r.month)}</h2>
+              <h2>{monthLabel(r.month, data.period)}</h2>
               {r.position === 'current' && <span className="status auto">진행 중</span>}
               <button type="button" className="quiet" onClick={() => onOpen(r.month)}>
                 자세히
@@ -57,7 +57,7 @@ export function Records({ data, today, onOpen }: { data: AppData; today: string;
             {r.from > 0 && <p className="detail">들어온 돈에 지난달 남은 돈 {won(r.from)}이 들어 있습니다.</p>}
             {r.to && (
               <p className="detail">
-                남은 돈 중 {won(r.to.amount)}을 {Number(monthOf(r.to.date, data.period).slice(5))}월 {USE_NAMES[r.to.use]}에
+                남은 돈 중 {won(r.to.amount)}을 {monthName(monthOf(r.to.date, data.period), data.period)} {USE_NAMES[r.to.use]}에
                 더했습니다.
               </p>
             )}

@@ -43,7 +43,7 @@ describe('남은 돈 넘기기', () => {
     const data = applyCarry(before, '2027-01', 'reserve', 150_000);
     expect(reserveOf(data, '2027-02')).toBe(reserveOf(before, '2027-02') + 150_000);
     expect(summarizeMonth(data, '2027-01', PAYDAY)).toEqual(summarizeMonth(before, '2027-01', PAYDAY));
-    expect(carriedInto(data, '2027-02')).toMatchObject({ date: PAYDAY, source: '1월 남은 돈', amount: 150_000 });
+    expect(carriedInto(data, '2027-02')).toMatchObject({ date: PAYDAY, source: '2월 남은 돈', amount: 150_000 });
     expect(carriedInto(data, '2027-03')).toBeUndefined();
   });
 

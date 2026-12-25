@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, isValidDate, monthOf, periodOf, todayInSeoul, weekOf, type PeriodRule } from './dates';
+import { addDays, addMonths, isValidDate, monthOf, periodOf, shownMonth, todayInSeoul, weekOf, type PeriodRule } from './dates';
 import { isHoliday } from './holidays';
 
 const RULE: PeriodRule = { payDay: 25, adjust: 'previousBusinessDay' };
@@ -45,6 +45,20 @@ describe('날짜 도구', () => {
   it('서울 기준 오늘', () => {
     expect(todayInSeoul(new Date('2026-12-24T14:59:59Z'))).toBe('2026-12-24');
     expect(todayInSeoul(new Date('2026-12-24T15:00:00Z'))).toBe('2026-12-25');
+  });
+
+  it('화면에는 날이 더 많은 달로 부른다', () => {
+    for (const month of ['2026-12', '2027-01', '2027-02', '2027-09', '2031-01']) {
+      const { start, days } = periodOf(month, RULE);
+      const count: Record<string, number> = {};
+      for (let i = 0; i < days; i++) {
+        const m = addDays(start, i).slice(0, 7);
+        count[m] = (count[m] ?? 0) + 1;
+      }
+      const most = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+      expect(shownMonth(month, RULE)).toBe(most);
+    }
+    expect(shownMonth('2026-12', { payDay: 1, adjust: 'none' })).toBe('2026-12');
   });
 
   it('한 주는 일요일부터 토요일까지', () => {

@@ -3,7 +3,8 @@ import type { CarryChoice } from '../logic/carry';
 import { MoneyInput } from './MoneyInput';
 
 type Props = {
-  month: string;
+  /** '1월'처럼 화면에 부르는 이름 */
+  name: string;
   /** 기록으로 계산한 남은 돈 */
   amount: number;
   onChoose: (choice: CarryChoice, amount: number) => void;
@@ -16,9 +17,8 @@ const CHOICES: [CarryChoice, string][] = [
 ];
 
 /** 월급날부터 고를 때까지 첫 화면에 나오는, 지난달 남은 돈을 넘기는 칸 */
-export function CarryOver({ month, amount, onChoose }: Props) {
+export function CarryOver({ name, amount, onChoose }: Props) {
   const [value, setValue] = useState<number | null>(amount);
-  const name = `${Number(month.slice(5))}월`;
   return (
     <section className="carry" aria-label="지난달 남은 돈">
       <div className="line">
