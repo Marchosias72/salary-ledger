@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { changePlan, type AppData, type Expense } from './logic/budget';
 import { createInitialData } from './logic/initialData';
 import { parseBackup } from './logic/validate';
-import { loadBackground, loadData, loadSync, replaceData, restoreSync, saveBackground, saveSyncTarget, syncStore, updateData, type Background } from './storage';
+import { BACKGROUND_SLOTS, loadBackground, loadData, loadSync, replaceData, restoreSync, saveBackground, saveSyncTarget, syncStore, updateData, type Background } from './storage';
 
 const expense = (id: string): Expense => ({ id, date: '2026-12-25', categoryId: 'food', amount: 9_000, memo: '점심' });
 const add = (id: string) => updateData((d) => ({ ...d, expenses: [...d.expenses, expense(id)] }));
@@ -77,19 +77,31 @@ describe('동기화 상태 저장', () => {
 });
 
 describe('배경 사진', () => {
+  it('화면마다 따로 저장하고 하나를 지워도 다른 화면은 남는다', async () => {
+    const make = (transparency: number) => ({ photo: new Blob(['사진']), position: 50, transparency });
+    await saveBackground('common', make(10));
+    await saveBackground('history', make(20));
+    await saveBackground('analysis', make(30));
+    await saveBackground('history', null);
+    const found = await Promise.all(BACKGROUND_SLOTS.map(async (slot) => (await loadBackground(slot))?.transparency));
+    expect(found).toEqual([10, undefined, undefined, 30, undefined]);
+    await saveBackground('common', null);
+    await saveBackground('analysis', null);
+  });
+
   it('가계부 데이터와 따로 저장해 동기화와 내보내기에 들어가지 않는다', async () => {
     const background = { photo: new Blob(['사진'], { type: 'image/jpeg' }), position: 20, transparency: 40 };
-    await saveBackground(background);
-    expect(await loadBackground()).toMatchObject({ position: 20, transparency: 40 });
+    await saveBackground('common', background);
+    expect(await loadBackground('common')).toMatchObject({ position: 20, transparency: 40 });
     expect(JSON.stringify(await syncStore.read())).not.toContain('transparency');
     // 가져오기로 데이터를 바꿔도 배경은 남는다.
     await replaceData(createInitialData());
-    expect(await loadBackground()).not.toBeNull();
+    expect(await loadBackground('common')).not.toBeNull();
     // 위치와 투명도가 없던 예전 사진도 그대로 쓴다.
-    await saveBackground({ photo: background.photo, clarity: 60 } as unknown as Background);
-    expect(await loadBackground()).toMatchObject({ position: 50, transparency: 65 });
-    await saveBackground(null);
-    expect(await loadBackground()).toBeNull();
+    await saveBackground('common', { photo: background.photo, clarity: 60 } as unknown as Background);
+    expect(await loadBackground('common')).toMatchObject({ position: 50, transparency: 65 });
+    await saveBackground('common', null);
+    expect(await loadBackground('common')).toBeNull();
     expect(await loadData()).toEqual(createInitialData());
   });
 });

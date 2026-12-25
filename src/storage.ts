@@ -128,13 +128,21 @@ async function backgroundRequest<T>(mode: IDBTransactionMode, work: (store: IDBO
   }
 }
 
-export async function loadBackground(): Promise<Background | null> {
-  const saved = await backgroundRequest('readonly', (store) => store.get(BACKGROUND));
+/** 배경을 따로 둘 수 있는 화면. common은 따로 고르지 않은 화면에 쓴다. */
+export const BACKGROUND_SLOTS = ['common', 'home', 'history', 'analysis', 'settings'] as const;
+export type BackgroundSlot = (typeof BACKGROUND_SLOTS)[number];
+
+/** 화면을 나누기 전에 고른 사진이 공통 사진으로 이어지도록 common은 예전 이름을 그대로 쓴다. */
+const backgroundKey = (slot: BackgroundSlot) => (slot === 'common' ? BACKGROUND : `${BACKGROUND}:${slot}`);
+
+export async function loadBackground(slot: BackgroundSlot): Promise<Background | null> {
+  const saved = await backgroundRequest('readonly', (store) => store.get(backgroundKey(slot)));
   // 예전에 저장한 사진에는 위치와 투명도가 없다.
   return saved ? { ...DEFAULT_BACKGROUND, ...saved } : null;
 }
 
-export async function saveBackground(background: Background | null): Promise<void> {
-  if (background) await backgroundRequest('readwrite', (store) => store.put(background, BACKGROUND));
-  else await backgroundRequest('readwrite', (store) => store.delete(BACKGROUND));
+export async function saveBackground(slot: BackgroundSlot, background: Background | null): Promise<void> {
+  const key = backgroundKey(slot);
+  if (background) await backgroundRequest('readwrite', (store) => store.put(background, key));
+  else await backgroundRequest('readwrite', (store) => store.delete(key));
 }

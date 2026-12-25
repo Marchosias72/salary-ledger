@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_BACKGROUND, loadBackground, saveBackground, type Background } from './storage';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  BACKGROUND_SLOTS,
+  DEFAULT_BACKGROUND,
+  loadBackground,
+  saveBackground,
+  type Background,
+  type BackgroundSlot,
+} from './storage';
 
 const MAX_SIDE = 1_600;
 
@@ -17,48 +24,67 @@ async function shrink(file: Blob): Promise<Blob> {
   );
 }
 
+type Saved = Partial<Record<BackgroundSlot, Background>>;
+
 export type BackgroundControl = ReturnType<typeof useBackground>;
 
-/** 배경 사진. 이 기기에만 저장하고 동기화와 내보내기에는 넣지 않는다. */
-export function useBackground() {
-  const [background, setBackground] = useState<Background | null>(null);
-  const [url, setUrl] = useState<string | null>(null);
-  const photo = background?.photo;
+/**
+ * 화면별 배경 사진. 따로 고르지 않은 화면은 공통 사진을 쓴다.
+ * 이 기기에만 저장하고 동기화와 내보내기에는 넣지 않는다.
+ */
+export function useBackground(screen: Exclude<BackgroundSlot, 'common'>) {
+  const [saved, setSaved] = useState<Saved>({});
+  /** 설정에서 고르는 동안에는 그 화면의 배경을 미리 보여준다. */
+  const [preview, setPreview] = useState<BackgroundSlot | null>(null);
+  const urls = useRef(new Map<Blob, string>());
 
   useEffect(() => {
-    // 배경을 못 읽어도 가계부는 그대로 쓸 수 있으므로 넘어간다.
-    loadBackground().then(setBackground, () => {});
+    for (const slot of BACKGROUND_SLOTS) {
+      // 배경을 못 읽어도 가계부는 그대로 쓸 수 있으므로 넘어간다.
+      loadBackground(slot).then(
+        (background) => background && setSaved((all) => ({ ...all, [slot]: background })),
+        () => {},
+      );
+    }
   }, []);
 
-  useEffect(() => {
-    if (!photo) {
-      setUrl(null);
-      return;
-    }
-    const next = URL.createObjectURL(photo);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [photo]);
+  const urlOf = useCallback((background: Background) => {
+    const known = urls.current.get(background.photo);
+    if (known) return known;
+    const url = URL.createObjectURL(background.photo);
+    urls.current.set(background.photo, url);
+    return url;
+  }, []);
+
+  const shown = saved[preview ?? screen] ?? saved.common ?? null;
+  const transparency = shown?.transparency;
 
   useEffect(() => {
-    document.documentElement.classList.toggle('has-photo', url !== null);
-  }, [url]);
-
-  const transparency = background?.transparency;
-  useEffect(() => {
-    if (transparency === undefined) return;
-    document.documentElement.style.setProperty('--panel', `${100 - transparency}%`);
+    const root = document.documentElement;
+    root.classList.toggle('has-photo', transparency !== undefined);
+    if (transparency !== undefined) root.style.setProperty('--panel', `${100 - transparency}%`);
   }, [transparency]);
 
-  const save = useCallback(async (next: Background | null) => {
-    await saveBackground(next);
-    setBackground(next);
+  const save = useCallback(async (slot: BackgroundSlot, next: Background | null) => {
+    await saveBackground(slot, next);
+    setSaved((all) => ({ ...all, [slot]: next ?? undefined }));
   }, []);
 
   const choose = useCallback(
-    async (file: Blob) => save({ ...DEFAULT_BACKGROUND, ...background, photo: await shrink(file) }),
-    [background, save],
+    async (slot: BackgroundSlot, file: Blob) =>
+      save(slot, { ...DEFAULT_BACKGROUND, ...(saved[slot] ?? saved.common), photo: await shrink(file) }),
+    [save, saved],
   );
 
-  return { background, url, save, choose };
+  // 더 이상 쓰지 않는 사진의 메모리를 돌려준다. 빼기를 취소하면 주소를 새로 만든다.
+  useEffect(() => {
+    const used = new Set(Object.values(saved).map((b) => b?.photo));
+    for (const [photo, url] of urls.current) {
+      if (used.has(photo)) continue;
+      URL.revokeObjectURL(url);
+      urls.current.delete(photo);
+    }
+  }, [saved]);
+
+  return { saved, shown, urlOf, setPreview, save, choose };
 }

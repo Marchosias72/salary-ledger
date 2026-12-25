@@ -38,8 +38,8 @@ export function App() {
   const today = useToday();
   const { data, loadError, saveError, changes, adopt, update, replace } = useLedger();
   const sync = useSync(changes, adopt);
-  const background = useBackground();
   const [tab, setTab] = useState<Tab>('home');
+  const background = useBackground(tab);
   /** null이면 항상 이번 달을 따라간다. */
   const [pickedMonth, setPickedMonth] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -151,12 +151,12 @@ export function App() {
 
   return (
     <>
-      {background.url && background.background && (
+      {background.shown && (
         <div className="photo" aria-hidden="true">
           <img
-            src={background.url}
+            src={background.urlOf(background.shown)}
             alt=""
-            style={{ objectPosition: `${background.background.position}% ${background.background.position}%` }}
+            style={{ objectPosition: `${background.shown.position}% ${background.shown.position}%` }}
           />
         </div>
       )}

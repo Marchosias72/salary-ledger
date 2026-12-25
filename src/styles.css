@@ -383,3 +383,5 @@ input[type='range']::-moz-range-thumb {
 .parts li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .week .line > strong { white-space: nowrap; }
 .hero-month { padding-top: 12px; border-top: 1px solid var(--line); }
+.has-photo main .chip input:not(:checked) + span { background: var(--field); }
+.has-photo .chip input:checked + span, .has-photo .week-row button[aria-pressed='true'] .day-number, .has-photo .tabs .add { text-shadow: none; }
