@@ -91,7 +91,7 @@ describe('월급날(25일) 시작', () => {
     expect(summarizeMonth(data, '2026-12', TODAY)).toMatchObject({
       position: 'current',
       daysLeft: 31,
-      week: { start: '2026-12-24', end: '2026-12-26', days: 3, limit: 37_500, left: 37_500, daysLeft: 2, capped: false },
+      week: { start: '2026-12-24', end: '2026-12-26', days: 3, limit: 37_500, adjusted: 0, left: 37_500, daysLeft: 2, capped: false },
       dailyAllowance: 18_700,
       weeklyLimit: 87_500,
     });
@@ -151,11 +151,11 @@ describe('이번 주 식비', () => {
   };
 
   // 주간 한도 87,500. 첫 주(12-24~12-26)는 3일치 37,500
-  it('이번 주에 쓴 만큼 줄고 일요일에 새로 시작한다', () => {
+  it('이번 주에 쓴 만큼 줄고 일요일에 남은 식비를 나눈 한도로 새로 시작한다', () => {
     const records: [string, string, number][] = [['2026-12-24', 'food', 30_000], ['2026-12-25', 'leisure', 50_000]];
     expect(on('2026-12-25', records)).toEqual([7_500, 2, false, 3_700]);
     expect(on('2026-12-26', records)).toEqual([7_500, 1, false, 7_500]);
-    expect(on('2026-12-27', records)).toEqual([87_500, 7, false, 12_500]);
+    expect(on('2026-12-27', records)).toEqual([89_300, 7, false, 12_700]);
   });
 
   it('한도를 넘으면 넘긴 금액을 보여주고 하루 금액은 0원이다', () => {
@@ -164,29 +164,54 @@ describe('이번 주 식비', () => {
 
   it('마지막 주는 이달이 끝나는 날까지만 센다', () => {
     // 이달은 01-24(일)에 끝나고 25일부터는 1월 식비로 계산한다.
-    const { week } = summarizeMonth(createInitialData(), '2026-12', '2027-01-24');
+    const { week } = summarizeMonth(
+      withRecords(createInitialData(), [['2027-01-10', 'food', 387_500]]),
+      '2026-12',
+      '2027-01-24',
+    );
     expect(week).toMatchObject({ start: '2027-01-24', end: '2027-01-24', days: 1, limit: 12_500, daysLeft: 1 });
     const next = summarizeMonth(withRecords(createInitialData(), [['2027-01-24', 'food', 9_000]]), '2027-01', '2027-01-25');
     expect(next).toMatchObject({ weekSpent: 0, week: { start: '2027-01-25', end: '2027-01-30', days: 6 } });
   });
 
-  it('매주 한도를 다 더하면 이달 식비 예산과 맞는다', () => {
+  it('앞에서 남거나 넘긴 금액을 이달 남은 날에 고르게 나눈다', () => {
+    const second = (firstWeek: number) =>
+      summarizeMonth(withRecords(createInitialData(), [['2026-12-24', 'food', firstWeek]]), '2026-12', '2026-12-29').week;
+    // 첫 주 3일치는 37,500. 남은 29일 중 7일 몫
+    expect(second(37_500)).toMatchObject({ limit: 87_500, adjusted: 0 });
+    expect(second(0)).toMatchObject({ limit: 96_600, adjusted: 9_100 });
+    expect(second(77_500)).toMatchObject({ limit: 77_800, adjusted: -9_700 });
+  });
+
+  it('이번 주에 쓴 돈은 이번 주 한도를 바꾸지 않는다', () => {
+    const limit = (records: [string, string, number][]) =>
+      summarizeMonth(withRecords(createInitialData(), records), '2026-12', '2026-12-29').week!.limit;
+    expect(limit([['2026-12-28', 'food', 80_000]])).toBe(limit([]));
+  });
+
+  it('매주 한도만큼 쓰면 이달 식비를 넘기지 않고 다 쓴다', () => {
     for (const month of ['2026-12', '2027-01', '2027-02', '2027-04', '2027-09']) {
-      const data = createInitialData();
-      const { start, end } = periodOf(month, data.period);
-      const limits = new Map<string, number>();
-      for (let day = start; day <= end; day = addDays(day, 1)) {
-        const { week } = summarizeMonth(data, month, day);
-        limits.set(week!.start, week!.limit);
+      const { start, end } = periodOf(month, createInitialData().period);
+      const records: [string, string, number][] = [];
+      for (let day = start; day <= end; ) {
+        const week = summarizeMonth(withRecords(createInitialData(), records), month, day).week!;
+        records.push([day, 'food', week.limit]);
+        day = addDays(week.end, 1);
       }
-      const total = [...limits.values()].reduce((a, b) => a + b, 0);
-      expect(Math.abs(total - 400_000)).toBeLessThanOrEqual(50 * limits.size); // 100원 단위 반올림
+      const total = records.reduce((sum, [, , amount]) => sum + amount, 0);
+      expect(total).toBeLessThanOrEqual(400_000);
+      expect(total).toBeGreaterThanOrEqual(399_950);
     }
   });
 
   it('이달 남은 식비보다 많이 쓸 수 있다고 하지 않는다', () => {
-    expect(on('2027-01-17', [['2027-01-10', 'food', 379_000]])).toEqual([21_000, 7, true, 3_000]);
-    expect(on('2027-01-17', [['2027-01-10', 'food', 450_000]])).toEqual([0, 7, true, 0]);
+    // 남은 21,000원을 01-17~01-24 8일로 나눈 7일 몫
+    expect(on('2027-01-17', [['2027-01-10', 'food', 379_000]])).toEqual([18_400, 7, false, 2_600]);
+    expect(on('2027-01-17', [['2027-01-10', 'food', 450_000]])).toEqual([0, 7, false, 0]);
+    // 다음 주 날짜로 미리 적은 지출이 있을 때
+    expect(on('2027-01-17', [['2027-01-10', 'food', 379_000], ['2027-01-24', 'food', 10_000]])).toEqual([
+      11_000, 7, true, 1_500,
+    ]);
   });
 });
 

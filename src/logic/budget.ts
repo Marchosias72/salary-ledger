@@ -1,4 +1,4 @@
-import { addMonths, daysBetween, monthOf, periodOf, weekOf, type Period, type PeriodRule } from './dates';
+import { addDays, addMonths, daysBetween, monthOf, periodOf, weekOf, type Period, type PeriodRule } from './dates';
 
 export type Expense = {
   id: string;
@@ -97,7 +97,9 @@ export type MonthSummary = {
   /** 이번 주에 쓴 식비. 월급날 전의 날은 지난달 식비라서 세지 않는다. */
   weekSpent: number;
   /**
-   * 이번 달을 볼 때만 있다. start~end는 이번 주에서 이달에 속한 날이고 limit은 그 날수만큼의 한도다.
+   * 이번 달을 볼 때만 있다. start~end는 이번 주에서 이달에 속한 날이다.
+   * limit은 지난주까지 쓰고 남은 이달 식비를 남은 날에 고르게 나눈 이번 주 몫이고,
+   * adjusted는 그래서 원래 한도보다 늘거나(양수) 준(음수) 금액이다.
    * capped면 이달 남은 식비가 한도보다 적어 그 금액에 맞춘 것
    */
   week: {
@@ -105,6 +107,7 @@ export type MonthSummary = {
     end: string;
     days: number;
     limit: number;
+    adjusted: number;
     left: number;
     daysLeft: number;
     capped: boolean;
@@ -267,7 +270,15 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
 
   const limitFor = (days: number) => Math.round(((food?.budget ?? 0) * days) / period.days / 100) * 100;
   const weekDays = daysBetween(week.start, week.end) + 1;
-  const weekLimit = limitFor(weekDays);
+  const spentBefore = sum(
+    inRange(data.expenses, period.start, addDays(week.start, -1))
+      .filter((e) => e.categoryId === FOOD_ID)
+      .map((e) => e.amount),
+  );
+  const available = Math.max(0, (food?.budget ?? 0) - spentBefore);
+  const share = (available * weekDays) / (daysBetween(week.start, period.end) + 1);
+  // 반올림 때문에 마지막 주에 남은 식비보다 큰 한도가 나오지 않게 한다.
+  const weekLimit = Math.min(available, Math.round(share / 100) * 100);
   const weekRoom = weekLimit - weekSpent;
   const capped = weekRoom > 0 && foodLeft < weekRoom;
   const thisWeek =
@@ -276,6 +287,7 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
           ...week,
           days: weekDays,
           limit: weekLimit,
+          adjusted: weekLimit - limitFor(weekDays),
           left: capped ? Math.max(0, foodLeft) : weekRoom,
           daysLeft: daysBetween(today, week.end) + 1,
           capped,

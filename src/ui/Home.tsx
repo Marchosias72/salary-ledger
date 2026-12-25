@@ -99,6 +99,13 @@ export function Home({ data, month, today, onSetUp }: Props) {
             {won(s.week.limit)}
             {weekOver && ` · ${won(s.weekSpent - s.week.limit)} 초과`}
           </p>
+          {/* 몇백 원은 반올림 때문에 생기는 차이라 알리지 않는다. */}
+          {Math.abs(s.week.adjusted) >= 500 && (
+            <p className="detail">
+              앞에서 {s.week.adjusted > 0 ? '남은' : '넘긴'} 식비를 나눠 한도가 {won(Math.abs(s.week.adjusted))}{' '}
+              {s.week.adjusted > 0 ? '늘었습니다' : '줄었습니다'}.
+            </p>
+          )}
         </section>
       )}
 
