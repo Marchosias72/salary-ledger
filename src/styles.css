@@ -346,31 +346,40 @@ input[type='range']::-moz-range-thumb {
 .link-toggle small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
 
 .photo { position: fixed; z-index: -1; inset: 0; height: 100lvh; pointer-events: none; }
-.photo { overflow: hidden; background: var(--bg); }
-.photo .fill { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(24px); }
-.photo .sharp {
-  position: absolute; top: 0; left: 50%; width: min(100% + 2px, 560px); max-width: none; height: auto;
-  -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent);
-}
+.photo img { width: 100%; height: 100%; object-fit: cover; }
 .photo-settings { display: flex; align-items: flex-start; gap: 16px; margin: 8px 0 12px; }
 .photo-settings img { flex: none; width: 64px; height: 88px; border-radius: 10px; object-fit: cover; }
 .photo-settings > div { flex: 1; min-width: 0; }
 
-/* 사진이 있으면 내용을 반투명한 판 위에 올리고, 판이 옅어도 읽히도록 글자색을 더 진하게(어두운 화면은 더 밝게) 한다. */
+/*
+ * 사진이 있으면 내용을 투명한 판 위에 올린다. 판이 옅어도 읽히도록 글자색을 더 밝게(밝은 화면은 더 진하게) 하고,
+ * 글자 둘레에 반대색 그림자를 둔다.
+ */
 :root.has-photo {
-  --text: #0c120f; --muted: #2f3933; --accent: #0b4530; --warn: #5c3a00; --over: #80140e;
+  --text: #0c120f; --muted: #2f3933; --accent: #0b4530; --warn: #5c3a00; --over: #80140e; --line: rgb(0 0 0 / 0.2);
+  --auto-fill: #4a5750; --halo: rgb(255 255 255 / 0.9); --field: rgb(255 255 255 / 0.5);
 }
 @media (prefers-color-scheme: dark) {
-  :root.has-photo { --text: #ffffff; --muted: #d9e2dc; --accent: #b4efd3; --warn: #ffdfa3; --over: #ffd0ca; }
+  :root.has-photo {
+    --text: #ffffff; --muted: #e3ebe6; --accent: #b4efd3; --warn: #ffdfa3; --over: #ffc4bd; --line: rgb(255 255 255 / 0.28);
+    --auto-fill: #c3cfc8; --halo: rgb(0 0 0 / 0.85); --field: rgb(0 0 0 / 0.35);
+  }
 }
 .has-photo main { padding-left: 12px; padding-right: 12px; }
 .has-photo main > :is(header, section, dl, ul, .filter, .calendar, .empty) {
-  margin-top: 12px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--surface) var(--panel, 70%), transparent);
-  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  margin-top: 12px; padding: 14px; border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) var(--panel, 35%), transparent);
 }
 .has-photo main > :first-child { margin-top: 0; }
+.has-photo main { text-shadow: 0 0 2px var(--halo), 0 0 5px var(--halo), 0 1px 2px var(--halo); }
+.has-photo main :is(.money-field, .name-field:not(:placeholder-shown), select, .field input) { background: var(--field); }
+.has-photo main :is(.secondary, .budget-summary, .segments) { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
+.has-photo .budget-summary { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.has-photo .tabs {
+  background: color-mix(in srgb, var(--surface) 55%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+
 .parts { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted); }
 .parts li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .week .line > strong { white-space: nowrap; }
 .hero-month { padding-top: 12px; border-top: 1px solid var(--line); }
-.has-photo main > .photo-window + header { margin-top: 0; }

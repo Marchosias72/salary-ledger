@@ -153,13 +153,10 @@ export function App() {
     <>
       {background.url && background.background && (
         <div className="photo" aria-hidden="true">
-          {/* 사진은 너비에 맞춰 위에 온전히 두고, 남는 곳은 흐린 사진으로 채운다. */}
-          <img className="fill" src={background.url} alt="" />
           <img
-            className="sharp"
             src={background.url}
             alt=""
-            style={{ transform: `translate(-50%, ${background.background.shift}svh)` }}
+            style={{ objectPosition: `${background.background.position}% ${background.background.position}%` }}
           />
         </div>
       )}
@@ -186,9 +183,6 @@ export function App() {
               월별 기록
             </button>
           </div>
-        )}
-        {tab === 'home' && background.url && background.background && (
-          <div className="photo-window" style={{ height: `${background.background.space}svh` }} />
         )}
         {(tab === 'home' || tab === 'history' || (tab === 'analysis' && analysisView === 'month')) && (
           <MonthNav month={month} current={current} rule={data.period} onChange={changeMonth} />

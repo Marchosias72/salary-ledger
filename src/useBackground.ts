@@ -44,10 +44,11 @@ export function useBackground() {
     document.documentElement.classList.toggle('has-photo', url !== null);
   }, [url]);
 
-  const clear = background?.clear;
+  const transparency = background?.transparency;
   useEffect(() => {
-    if (clear !== undefined) document.documentElement.style.setProperty('--panel', `${100 - clear}%`);
-  }, [clear]);
+    if (transparency === undefined) return;
+    document.documentElement.style.setProperty('--panel', `${100 - transparency}%`);
+  }, [transparency]);
 
   const save = useCallback(async (next: Background | null) => {
     await saveBackground(next);

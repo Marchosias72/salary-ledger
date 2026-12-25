@@ -4,9 +4,9 @@ import type { BackgroundControl } from '../useBackground';
 
 type Props = { control: BackgroundControl; notify: (text: string, undo?: () => void) => void };
 
-type AdjustProps = { label: string; min?: number; max: number; value: number; onChange: (value: number) => void };
+type AdjustProps = { label: string; value: number; onChange: (value: number) => void };
 
-function Adjust({ label, min = 0, max, value, onChange }: AdjustProps) {
+function Adjust({ label, value, onChange }: AdjustProps) {
   return (
     <label>
       <span className="field-label">
@@ -14,12 +14,12 @@ function Adjust({ label, min = 0, max, value, onChange }: AdjustProps) {
       </span>
       <input
         type="range"
-        min={min}
-        max={max}
+        min={0}
+        max={100}
         step={5}
         value={value}
         aria-valuetext={`${value}%`}
-        style={{ '--fill': `${((value - min) / (max - min)) * 100}%` } as CSSProperties}
+        style={{ '--fill': `${value}%` } as CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
       />
     </label>
@@ -71,27 +71,16 @@ export function BackgroundSettings({ control, notify }: Props) {
           <img src={url} alt="지금 배경 사진" />
           <div>
             <Adjust
-              label="첫 화면 사진 공간"
-              max={60}
-              value={background.space}
-              onChange={(space) => adjust({ space })}
+              label="글자판 투명도"
+              value={background.transparency}
+              onChange={(transparency) => adjust({ transparency })}
             />
-            <Adjust
-              label="사진 위아래 위치"
-              min={-40}
-              max={40}
-              value={background.shift}
-              onChange={(shift) => adjust({ shift })}
-            />
-            <Adjust label="글자판 투명도" max={80} value={background.clear} onChange={(clear) => adjust({ clear })} />
+            <Adjust label="사진 위치" value={background.position} onChange={(position) => adjust({ position })} />
           </div>
         </div>
       )}
       {background && url && (
-        <p className="hint">얼굴이 글자판에 가리면 사진 공간을 늘리거나 사진을 위로(왼쪽으로) 옮기세요.</p>
-      )}
-      {background && background.clear > 45 && (
-        <p className="hint">글자가 잘 안 읽히면 글자판 투명도를 낮추세요.</p>
+        <p className="hint">투명도를 올리면 사진이 더 잘 보이고, 내리면 글자가 더 잘 읽힙니다.</p>
       )}
       <div className="data-buttons">
         <label className="secondary">

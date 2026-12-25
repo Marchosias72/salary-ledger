@@ -107,11 +107,12 @@ export const syncStore: SyncStore = {
 };
 
 /**
- * 배경 사진. space는 첫 화면 위에 비워 둘 높이(화면의 %), shift는 사진을 아래로 옮긴 거리(화면의 %),
- * clear는 글자판 투명도(%) */
-export type Background = { photo: Blob; space: number; shift: number; clear: number };
+ * 배경 사진. position은 화면보다 커서 잘리는 방향으로 보여줄 위치(0~100),
+ * transparency는 글자판 투명도(%)
+ */
+export type Background = { photo: Blob; position: number; transparency: number };
 
-export const DEFAULT_BACKGROUND = { space: 35, shift: 0, clear: 30 };
+export const DEFAULT_BACKGROUND = { position: 50, transparency: 65 };
 
 async function backgroundRequest<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await open();
@@ -129,7 +130,7 @@ async function backgroundRequest<T>(mode: IDBTransactionMode, work: (store: IDBO
 
 export async function loadBackground(): Promise<Background | null> {
   const saved = await backgroundRequest('readonly', (store) => store.get(BACKGROUND));
-  // 예전에 저장한 사진에는 공간과 투명도가 없다.
+  // 예전에 저장한 사진에는 위치와 투명도가 없다.
   return saved ? { ...DEFAULT_BACKGROUND, ...saved } : null;
 }
 

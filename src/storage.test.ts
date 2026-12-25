@@ -78,16 +78,16 @@ describe('동기화 상태 저장', () => {
 
 describe('배경 사진', () => {
   it('가계부 데이터와 따로 저장해 동기화와 내보내기에 들어가지 않는다', async () => {
-    const background = { photo: new Blob(['사진'], { type: 'image/jpeg' }), space: 20, shift: -5, clear: 40 };
+    const background = { photo: new Blob(['사진'], { type: 'image/jpeg' }), position: 20, transparency: 40 };
     await saveBackground(background);
-    expect(await loadBackground()).toMatchObject({ space: 20, clear: 40 });
-    expect(JSON.stringify(await syncStore.read())).not.toContain('clear');
+    expect(await loadBackground()).toMatchObject({ position: 20, transparency: 40 });
+    expect(JSON.stringify(await syncStore.read())).not.toContain('transparency');
     // 가져오기로 데이터를 바꿔도 배경은 남는다.
     await replaceData(createInitialData());
     expect(await loadBackground()).not.toBeNull();
-    // 공간과 투명도가 없던 예전 사진도 그대로 쓴다.
+    // 위치와 투명도가 없던 예전 사진도 그대로 쓴다.
     await saveBackground({ photo: background.photo, clarity: 60 } as unknown as Background);
-    expect(await loadBackground()).toMatchObject({ space: 35, shift: 0, clear: 30 });
+    expect(await loadBackground()).toMatchObject({ position: 50, transparency: 65 });
     await saveBackground(null);
     expect(await loadBackground()).toBeNull();
     expect(await loadData()).toEqual(createInitialData());
