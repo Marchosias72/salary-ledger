@@ -88,15 +88,27 @@ export type MonthSummary = {
   /** 지난달이면 null */
   daysLeft: number | null;
   /**
-   * 하루 쓸 수 있는 식비. 이번 달은 이번 주에 남은 식비를 토요일까지 나눈 금액,
+   * 하루 쓸 수 있는 식비. 이번 달은 이번 주에 남은 식비를 토요일(이달이 먼저 끝나면 그날)까지 나눈 금액,
    * 앞으로 올 달은 식비 예산을 그 달 일수로 나눈 금액, 지난달은 null
    */
   dailyAllowance: number | null;
-  /** 한 주 식비 한도와 이번 주에 쓴 식비 */
+  /** 7일이 모두 그 달에 속하는 주의 식비 한도 */
   weeklyLimit: number;
+  /** 이번 주에 쓴 식비. 월급날 전의 날은 지난달 식비라서 세지 않는다. */
   weekSpent: number;
-  /** 이번 달을 볼 때만 있다. capped면 이달 남은 식비가 주간 한도보다 적어 그 금액에 맞춘 것 */
-  week: { left: number; daysLeft: number; capped: boolean } | null;
+  /**
+   * 이번 달을 볼 때만 있다. start~end는 이번 주에서 이달에 속한 날이고 limit은 그 날수만큼의 한도다.
+   * capped면 이달 남은 식비가 한도보다 적어 그 금액에 맞춘 것
+   */
+  week: {
+    start: string;
+    end: string;
+    days: number;
+    limit: number;
+    left: number;
+    daysLeft: number;
+    capped: boolean;
+  } | null;
   /** 생활·여가비와 예비비를 합친 금액. 식비 말고 자유롭게 쓸 수 있는 돈 */
   flexible: { budget: number; spent: number; left: number; parts: CategorySummary[] };
   spent: number;
@@ -240,19 +252,34 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
   const daysLeft =
     position === 'past' ? null : position === 'future' ? period.days : daysBetween(today, period.end) + 1;
 
-  const week = weekOf(today);
+  // 달이 바뀌는 주는 오늘이 속한 달의 날만 센다. 그래야 주간 한도의 합이 이달 식비 예산과 맞는다.
+  const calendarWeek = weekOf(today);
+  const thisPeriod = position === 'current' ? period : periodOf(monthOf(today, data.period), data.period);
+  const week = {
+    start: calendarWeek.start < thisPeriod.start ? thisPeriod.start : calendarWeek.start,
+    end: calendarWeek.end > thisPeriod.end ? thisPeriod.end : calendarWeek.end,
+  };
   const weekSpent = sum(
     inRange(data.expenses, week.start, week.end)
       .filter((e) => e.categoryId === FOOD_ID)
       .map((e) => e.amount),
   );
 
-  const weeklyLimit = Math.round(((food?.budget ?? 0) * 7) / period.days / 100) * 100;
-  const weekRoom = weeklyLimit - weekSpent;
+  const limitFor = (days: number) => Math.round(((food?.budget ?? 0) * days) / period.days / 100) * 100;
+  const weekDays = daysBetween(week.start, week.end) + 1;
+  const weekLimit = limitFor(weekDays);
+  const weekRoom = weekLimit - weekSpent;
   const capped = weekRoom > 0 && foodLeft < weekRoom;
   const thisWeek =
     position === 'current'
-      ? { left: capped ? Math.max(0, foodLeft) : weekRoom, daysLeft: daysBetween(today, week.end) + 1, capped }
+      ? {
+          ...week,
+          days: weekDays,
+          limit: weekLimit,
+          left: capped ? Math.max(0, foodLeft) : weekRoom,
+          daysLeft: daysBetween(today, week.end) + 1,
+          capped,
+        }
       : null;
   const perDay = (left: number, days: number) => Math.max(0, Math.floor(left / days / 100) * 100);
 
@@ -279,7 +306,7 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
       : daysLeft === null
         ? null
         : perDay(foodLeft, daysLeft),
-    weeklyLimit,
+    weeklyLimit: limitFor(7),
     weekSpent,
     week: thisWeek,
     flexible,

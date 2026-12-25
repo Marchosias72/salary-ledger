@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { budgetLimit, budgetsOf, changePlan, monthlyHistory, netIncome, planFor, setBudget, summarizeMonth, type AppData, type IncomeUse } from './budget';
+import { addDays, periodOf } from './dates';
 import { createSampleData as createInitialData } from './sampleData';
 
 const TODAY = '2026-12-25';
@@ -90,8 +91,8 @@ describe('월급날(25일) 시작', () => {
     expect(summarizeMonth(data, '2026-12', TODAY)).toMatchObject({
       position: 'current',
       daysLeft: 31,
-      week: { left: 87_500, daysLeft: 2, capped: false },
-      dailyAllowance: 43_700,
+      week: { start: '2026-12-24', end: '2026-12-26', days: 3, limit: 37_500, left: 37_500, daysLeft: 2, capped: false },
+      dailyAllowance: 18_700,
       weeklyLimit: 87_500,
     });
     expect(summarizeMonth(data, '2026-12', '2027-01-24').daysLeft).toBe(1);
@@ -113,10 +114,10 @@ describe('월급날(25일) 시작', () => {
     expect(summarizeMonth(createInitialData(), '2026-12', TODAY)).toMatchObject({ spent: 0, saved: 0 });
   });
 
-  it('이번 주 식비는 달이 바뀌어도 일~토로 이어지고 다른 항목은 세지 않는다', () => {
+  it('이번 주 식비는 달이 바뀌면 이달에 속한 날만 세고 다른 항목은 세지 않는다', () => {
     const data = withRecords(createInitialData(), [
-      ['2026-12-19', 'food', 1],
-      ['2026-12-20', 'food', 10],
+      ['2026-12-23', 'food', 1],
+      ['2026-12-24', 'food', 10],
       ['2026-12-24', 'leisure', 100],
       ['2026-12-26', 'food', 1_000],
       ['2026-12-26', 'fuel', 5_000],
@@ -149,16 +150,38 @@ describe('이번 주 식비', () => {
     return [week!.left, week!.daysLeft, week!.capped, dailyAllowance];
   };
 
-  // 주간 한도 87,500
+  // 주간 한도 87,500. 첫 주(12-24~12-26)는 3일치 37,500
   it('이번 주에 쓴 만큼 줄고 일요일에 새로 시작한다', () => {
     const records: [string, string, number][] = [['2026-12-24', 'food', 30_000], ['2026-12-25', 'leisure', 50_000]];
-    expect(on('2026-12-25', records)).toEqual([57_500, 2, false, 28_700]);
-    expect(on('2026-12-26', records)).toEqual([57_500, 1, false, 57_500]);
+    expect(on('2026-12-25', records)).toEqual([7_500, 2, false, 3_700]);
+    expect(on('2026-12-26', records)).toEqual([7_500, 1, false, 7_500]);
     expect(on('2026-12-27', records)).toEqual([87_500, 7, false, 12_500]);
   });
 
   it('한도를 넘으면 넘긴 금액을 보여주고 하루 금액은 0원이다', () => {
-    expect(on('2026-12-25', [['2026-12-24', 'food', 100_000]])).toEqual([-12_500, 2, false, 0]);
+    expect(on('2026-12-25', [['2026-12-24', 'food', 100_000]])).toEqual([-62_500, 2, false, 0]);
+  });
+
+  it('마지막 주는 이달이 끝나는 날까지만 센다', () => {
+    // 이달은 01-24(일)에 끝나고 25일부터는 1월 식비로 계산한다.
+    const { week } = summarizeMonth(createInitialData(), '2026-12', '2027-01-24');
+    expect(week).toMatchObject({ start: '2027-01-24', end: '2027-01-24', days: 1, limit: 12_500, daysLeft: 1 });
+    const next = summarizeMonth(withRecords(createInitialData(), [['2027-01-24', 'food', 9_000]]), '2027-01', '2027-01-25');
+    expect(next).toMatchObject({ weekSpent: 0, week: { start: '2027-01-25', end: '2027-01-30', days: 6 } });
+  });
+
+  it('매주 한도를 다 더하면 이달 식비 예산과 맞는다', () => {
+    for (const month of ['2026-12', '2027-01', '2027-02', '2027-04', '2027-09']) {
+      const data = createInitialData();
+      const { start, end } = periodOf(month, data.period);
+      const limits = new Map<string, number>();
+      for (let day = start; day <= end; day = addDays(day, 1)) {
+        const { week } = summarizeMonth(data, month, day);
+        limits.set(week!.start, week!.limit);
+      }
+      const total = [...limits.values()].reduce((a, b) => a + b, 0);
+      expect(Math.abs(total - 400_000)).toBeLessThanOrEqual(50 * limits.size); // 100원 단위 반올림
+    }
   });
 
   it('이달 남은 식비보다 많이 쓸 수 있다고 하지 않는다', () => {

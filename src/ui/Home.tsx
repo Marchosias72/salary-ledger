@@ -1,4 +1,4 @@
-import { dayLabel, monthLabel, won } from '../format';
+import { dayLabel, monthLabel, shortDay, won } from '../format';
 import { FOOD_ID, summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
 import { periodOf } from '../logic/dates';
 import { Bar } from './Bar';
@@ -37,7 +37,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
     if (category.isSavings) return s.extra.savings;
     return category.id === FOOD_ID ? s.extra.living : 0;
   };
-  const weekOver = s.weekSpent > s.weeklyLimit;
+  const weekOver = s.week !== null && s.weekSpent > s.week.limit;
   return (
     <>
       {s.net === 0 && (
@@ -74,7 +74,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
             <h2>하루 쓸 수 있는 식비</h2>
             <p className="big">{won(s.dailyAllowance)}</p>
             <p className="detail">
-              {s.week ? `오늘부터 토요일까지 ${s.week.daysLeft}일` : `${s.daysLeft}일 동안`}
+              {s.week ? `오늘부터 ${s.week.end === s.period.end ? '이달 마지막 날' : '토요일'}까지 ${s.week.daysLeft}일` : `${s.daysLeft}일 동안`}
             </p>
           </div>
         )}
@@ -87,17 +87,28 @@ export function Home({ data, month, today, onSetUp }: Props) {
         )}
       </section>
 
-      {s.position !== 'past' && (
+      {s.week && (
         <section className="week">
           <div className="line">
             <h2>이번 주 식비</h2>
             <strong className={weekOver ? 'negative' : ''}>{won(s.weekSpent)}</strong>
           </div>
-          <Bar value={s.weekSpent} max={s.weeklyLimit} tone={weekOver ? 'over' : 'ok'} />
+          <Bar value={s.weekSpent} max={s.week.limit} tone={weekOver ? 'over' : 'ok'} />
           <p className="detail">
-            일~토 기준 · 주간 한도 {won(s.weeklyLimit)}
-            {weekOver && ` · ${won(s.weekSpent - s.weeklyLimit)} 초과`}
+            {s.week.days === 7 ? '일~토' : `${shortDay(s.week.start)}~${shortDay(s.week.end)} · ${s.week.days}일`} 기준 · 주간 한도{' '}
+            {won(s.week.limit)}
+            {weekOver && ` · ${won(s.weekSpent - s.week.limit)} 초과`}
           </p>
+        </section>
+      )}
+
+      {s.position === 'future' && (
+        <section className="week">
+          <div className="line">
+            <h2>주간 식비 한도</h2>
+            <strong>{won(s.weeklyLimit)}</strong>
+          </div>
+          <p className="detail">일~토 7일 기준</p>
         </section>
       )}
 
