@@ -8,6 +8,23 @@ export type Expense = {
   memo?: string;
 };
 
+/** 추가 수입을 더할 곳 */
+export type IncomeUse = 'reserve' | 'living' | 'savings';
+
+/** 월급 외에 실제로 받은 돈 */
+export type Income = {
+  id: string;
+  date: string;
+  source: string;
+  use: IncomeUse;
+  amount: number;
+  memo?: string;
+};
+
+export const INCOME_SOURCES = ['용돈', '성과급', '환급금', '기타'];
+
+export type Entry = { kind: 'expense'; item: Expense } | { kind: 'income'; item: Income };
+
 export type Category = {
   id: string;
   name: string;
@@ -28,13 +45,15 @@ export type Plan = {
 };
 
 export type AppData = {
-  version: 1;
+  /** 수입을 모르는 1 버전 앱이 파일을 덮어써 수입을 지우지 않도록 2로 올렸다. */
+  version: 2;
   period: PeriodRule;
   /** 자동 항목을 반영하기 시작하는 달 */
   startMonth: string;
   /** 설정이 바뀐 달 → 그 달부터 적용되는 설정 */
   plans: Record<string, Plan>;
   expenses: Expense[];
+  incomes: Income[];
 };
 
 export type Status = '초과' | '자동 반영' | '주의' | '여유';
@@ -53,7 +72,12 @@ export type MonthSummary = {
   month: string;
   period: Period;
   position: 'past' | 'current' | 'future';
+  /** 월급 실수령액 */
   net: number;
+  /** 월급 외 수입의 합계 */
+  extraIncome: number;
+  /** 월급 외 수입을 더한 곳별 금액 */
+  extra: Record<IncomeUse, number>;
   categories: CategorySummary[];
   overBudget: boolean;
   livingBudget: number;
@@ -66,7 +90,7 @@ export type MonthSummary = {
   weekSpent: number;
   spent: number;
   saved: number;
-  /** 실수령액 − 쓴 돈 − 저축 */
+  /** 실수령액 + 추가 수입 − 쓴 돈 − 저축 */
   remaining: number;
 };
 
@@ -107,32 +131,41 @@ function statusOf(category: Category, spent: number, budget: number): Status {
   return '여유';
 }
 
-const inRange = (expenses: Expense[], start: string, end: string) =>
-  expenses.filter((e) => e.date >= start && e.date <= end);
+const inRange = <T extends { date: string }>(items: T[], start: string, end: string) =>
+  items.filter((e) => e.date >= start && e.date <= end);
 
 export function summarizeMonth(data: AppData, month: string, today: string): MonthSummary {
   const plan = planFor(data, month);
   const budgets = budgetsOf(plan);
   const period = periodOf(month, data.period);
   const records = inRange(data.expenses, period.start, period.end);
+  const incomes = inRange(data.incomes, period.start, period.end);
+  const extraFor = (use: IncomeUse) => sum(incomes.filter((i) => i.use === use).map((i) => i.amount));
+  const extra = { reserve: extraFor('reserve'), living: extraFor('living'), savings: extraFor('savings') };
+  const extraIncome = extra.reserve + extra.living + extra.savings;
+  const savingsId = plan.categories.find((c) => c.isSavings)?.id;
 
   const categories = plan.categories.map((category): CategorySummary => {
     const own = records.filter((e) => e.categoryId === category.id);
-    const budget = budgets[category.id];
+    const planned = budgets[category.id] + (category.budget === 'remainder' ? extra.reserve : 0);
     const auto = category.mode === 'auto' && month >= data.startMonth;
-    const spent = own.length > 0 ? sum(own.map((e) => e.amount)) : auto ? budget : 0;
+    const recorded = own.length > 0 ? sum(own.map((e) => e.amount)) : auto ? planned : 0;
+    // 저축하기로 한 수입은 받은 만큼 바로 저축한 것으로 본다. 예산도 같이 늘려 초과로 보이지 않게 한다.
+    const savedExtra = category.id === savingsId ? extra.savings : 0;
+    const budget = planned + savedExtra;
+    const spent = recorded + savedExtra;
     return {
       category,
       budget,
       spent,
       left: budget - spent,
-      status: statusOf(category, spent, budget),
+      status: statusOf(category, recorded, planned),
       overridden: auto && own.length > 0,
     };
   });
 
   const living = categories.filter((c) => c.category.isLiving);
-  const livingBudget = sum(living.map((c) => c.budget));
+  const livingBudget = sum(living.map((c) => c.budget)) + extra.living;
   const livingSpent = sum(living.map((c) => c.spent));
   const livingLeft = livingBudget - livingSpent;
 
@@ -157,6 +190,8 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
     period,
     position,
     net,
+    extraIncome,
+    extra,
     categories,
     overBudget: categories.some((c) => c.category.budget === 'remainder' && c.budget < 0),
     livingBudget,
@@ -168,7 +203,7 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
     weekSpent,
     spent,
     saved,
-    remaining: net - spent - saved,
+    remaining: net + extraIncome - spent - saved,
   };
 }
 
@@ -177,8 +212,8 @@ export type HistoryRow = MonthSummary & { cumulativeSaved: number };
 /** 처음 기록한 달(또는 시작 월)부터 이번 달까지. 최근 달이 먼저 온다. */
 export function monthlyHistory(data: AppData, today: string): HistoryRow[] {
   const current = monthOf(today, data.period);
-  const firstExpense = data.expenses.reduce((min, e) => (e.date < min ? e.date : min), today);
-  const candidates = [monthOf(firstExpense, data.period), data.startMonth, current];
+  const firstRecord = [...data.expenses, ...data.incomes].reduce((min, e) => (e.date < min ? e.date : min), today);
+  const candidates = [monthOf(firstRecord, data.period), data.startMonth, current];
   let month = candidates.sort()[0];
   const rows: HistoryRow[] = [];
   let cumulativeSaved = 0;

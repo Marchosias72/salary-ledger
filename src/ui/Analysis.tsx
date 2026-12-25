@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { dayWithWeekday, monthLabel, won } from '../format';
 import { categoryShares, spendingTrend } from '../logic/analysis';
-import type { AppData, Expense } from '../logic/budget';
+import type { AppData, Entry } from '../logic/budget';
 import { addMonths } from '../logic/dates';
 import { Bar } from './Bar';
 import { Donut, sliceClass } from './Donut';
-import { ExpenseRows } from './ExpenseRows';
+import { EntryRows } from './EntryRows';
 import { TrendChart } from './TrendChart';
 
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
   month: string;
   currentMonth: string;
   today: string;
-  onEdit: (expense: Expense) => void;
+  onEdit: (entry: Entry) => void;
 };
 
 const percent = (share: number) => (share > 0 && share < 0.01 ? '1% 미만' : `${Math.round(share * 100)}%`);
@@ -120,10 +120,10 @@ export function Analysis({ data, month, currentMonth, today, onEdit }: Props) {
                           {row.expenses.length}건 · 한 번에 평균 {won(Math.round(row.spent / row.expenses.length))} · 큰
                           금액부터
                         </p>
-                        <ExpenseRows
-                          expenses={row.expenses}
-                          title={(e) => e.memo || row.category.name}
-                          note={(e) => dayWithWeekday(e.date)}
+                        <EntryRows
+                          entries={row.expenses.map((item) => ({ kind: 'expense', item }))}
+                          title={(e) => e.item.memo || row.category.name}
+                          note={(e) => dayWithWeekday(e.item.date)}
                           onEdit={onEdit}
                         />
                       </>

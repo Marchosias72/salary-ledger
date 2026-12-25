@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { changePlan, type Expense } from './logic/budget';
+import { changePlan, type AppData, type Expense } from './logic/budget';
 import { createInitialData } from './logic/initialData';
 import { parseBackup } from './logic/validate';
 import { loadData, loadSync, replaceData, restoreSync, saveSyncTarget, syncStore, updateData } from './storage';
@@ -28,6 +28,24 @@ describe('저장소', () => {
     }));
     await replaceData(parseBackup(JSON.stringify(data)));
     expect(await loadData()).toEqual(data);
+  });
+});
+
+describe('수입이 없던 1 버전 데이터', () => {
+  const { incomes: _, ...rest } = { ...createInitialData(), expenses: [expense('old')] };
+  const old = { ...rest, version: 1 } as unknown as AppData;
+
+  it('저장된 기록과 맞춘 기록을 그대로 이어 쓴다', async () => {
+    await replaceData(old);
+    await restoreSync({ repo: 'me/ledger', token: 't', base: old, lastSyncedAt: 1 });
+    const { data, sync } = await syncStore.read();
+    expect(data).toEqual({ ...createInitialData(), expenses: [expense('old')] });
+    expect(sync!.base).toEqual(data);
+    await restoreSync(null);
+  });
+
+  it('예전에 내보낸 파일도 가져온다', () => {
+    expect(parseBackup(JSON.stringify(old))).toMatchObject({ version: 2, incomes: [] });
   });
 });
 
@@ -68,12 +86,15 @@ describe('가져오기 검사', () => {
   it('잘못된 파일을 거부한다', () => {
     expect(() => parseBackup('가나다')).toThrow('JSON');
     expect(() => parseBackup('{}')).toThrow('내보낸 파일이 아닙니다');
-    expect(broken((d) => (d.version = 2))).toThrow('버전');
+    expect(broken((d) => (d.version = 3))).toThrow('버전');
     expect(broken((d) => (d.expenses[0].amount = 1.5))).toThrow('지출 금액');
     expect(broken((d) => (d.expenses[0].date = '2027-02-30'))).toThrow('지출 날짜');
     expect(broken((d) => (d.expenses[0].categoryId = '없음'))).toThrow('지출 항목');
     expect(broken((d) => d.expenses.push(d.expenses[0]))).toThrow('지출 기록');
     expect(broken((d) => (d.plans['2000-01'].income.gross = '많이'))).toThrow('월급');
+    expect(broken((d) => (d.incomes = undefined))).toThrow('수입 기록');
+    expect(broken((d) => (d.incomes = [{ id: 'i', date: '2027-01-01', source: '용돈', use: 'reserve', amount: -1 }]))).toThrow('수입 금액');
+    expect(broken((d) => (d.incomes = [{ id: 'i', date: '2027-01-01', source: '용돈', amount: 1 }]))).toThrow('더할 곳');
     expect(broken((d) => (d.plans = {}))).toThrow('월별 설정');
   });
 });

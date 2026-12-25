@@ -6,7 +6,7 @@ const BASE_MONTH = '2000-01';
 /** 처음 열었을 때의 빈 가계부. 공개되는 코드이므로 실제 월급과 예산은 넣지 않는다. */
 export function createInitialData(): AppData {
   return {
-    version: 1,
+    version: 2,
     period: { payDay: 25, adjust: 'previousBusinessDay' },
     startMonth: '2027-01',
     plans: {
@@ -28,5 +28,6 @@ export function createInitialData(): AppData {
       },
     },
     expenses: [],
+    incomes: [],
   };
 }

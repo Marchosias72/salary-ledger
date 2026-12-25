@@ -3,7 +3,7 @@ import { addDays, addMonths, daysBetween, periodOf, weekOf, type Period } from '
 
 const inPeriod = (period: Period) => (e: Expense) => e.date >= period.start && e.date <= period.end;
 
-export const totalOf = (expenses: Expense[]) => expenses.reduce((sum, e) => sum + e.amount, 0);
+export const totalOf = (items: { amount: number }[]) => items.reduce((sum, e) => sum + e.amount, 0);
 
 /** 월요일부터 시작하는 주 단위 달력. 기간 밖의 날은 null */
 export function calendarWeeks(period: Period): (string | null)[][] {

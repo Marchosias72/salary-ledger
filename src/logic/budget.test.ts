@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetsOf, changePlan, monthlyHistory, netIncome, planFor, summarizeMonth, type AppData } from './budget';
+import { budgetsOf, changePlan, monthlyHistory, netIncome, planFor, summarizeMonth, type AppData, type IncomeUse } from './budget';
 import { createSampleData as createInitialData } from './sampleData';
 
 const TODAY = '2026-12-25';
@@ -152,6 +152,76 @@ describe('지난달 기록 보존', () => {
     const data = setGross(createInitialData(), '2026-12', 2_500_000);
     expect(planFor(data, '2026-11').income.gross).toBe(2_000_000);
     expect(planFor(data, '2027-01').income.gross).toBe(2_500_000);
+  });
+});
+
+describe('추가 수입', () => {
+  const income = (date: string, amount: number, use: IncomeUse = 'reserve') => ({
+    id: date + use,
+    date,
+    source: '용돈',
+    use,
+    amount,
+  });
+  // 1월: 01-25 ~ 02-24
+  const data: AppData = {
+    ...createInitialData(),
+    incomes: [income('2027-01-24', 7), income('2027-01-25', 50_000), income('2027-02-24', 30_000), income('2027-02-25', 9)],
+  };
+  const before = summarizeMonth(createInitialData(), '2027-01', '2027-02-01');
+  const after = summarizeMonth(data, '2027-01', '2027-02-01');
+
+  it('생활비에 더하면 하루 쓸 수 있는 돈과 주간 한도가 는다', () => {
+    const s = summarizeMonth(
+      { ...createInitialData(), incomes: [income('2027-01-30', 62_000, 'living')] },
+      '2027-01',
+      TODAY,
+    );
+    expect(s).toMatchObject({ livingLeft: 685_450, dailyAllowance: 22_100, weeklyLimit: 154_800 });
+    expect(find(s, 'reserve').budget).toBe(find(before, 'reserve').budget);
+    expect(s.remaining).toBe(before.remaining + 62_000);
+  });
+
+  it('저축에 더하면 바로 저축한 것으로 세고 남은 돈은 그대로다', () => {
+    const withSavings = { ...createInitialData(), incomes: [income('2027-01-30', 500_000, 'savings')] };
+    const s = summarizeMonth(withSavings, '2027-01', '2027-02-01');
+    expect(s.saved).toBe(800_000);
+    expect(s.remaining).toBe(before.remaining);
+    expect(s.spent).toBe(before.spent);
+    expect(find(s, 'savings')).toMatchObject({ budget: 800_000, left: 0, status: '자동 반영', overridden: false });
+    expect(monthlyHistory(withSavings, '2027-02-01')[0].cumulativeSaved).toBe(800_000);
+    // 이번 달 저축을 직접 적었어도 함께 센다.
+    const both = { ...withSavings, expenses: [{ id: 'e', date: '2027-01-31', categoryId: 'savings', amount: 100_000 }] };
+    expect(summarizeMonth(both, '2027-01', '2027-02-01').saved).toBe(600_000);
+  });
+
+  it('예비비에 더하면 생활비 한도는 그대로 둔다', () => {
+    expect(after.extraIncome).toBe(80_000);
+    expect(find(after, 'reserve').budget).toBe(find(before, 'reserve').budget + 80_000);
+    expect(after.remaining).toBe(before.remaining + 80_000);
+    expect(after.net).toBe(before.net);
+    expect(after).toMatchObject({
+      livingLeft: before.livingLeft,
+      dailyAllowance: before.dailyAllowance,
+      weeklyLimit: before.weeklyLimit,
+      spent: before.spent,
+    });
+  });
+
+  it('부족한 예산을 추가 수입으로 메우면 그 달은 경고하지 않는다', () => {
+    const over = changePlan(data, '2026-12', (p) => ({ ...p, income: { gross: 1_650_000, taxRate: 0.1 } }));
+    expect(find(summarizeMonth(over, '2027-01', TODAY), 'reserve').budget).toBe(46_050);
+    expect(summarizeMonth(over, '2027-01', TODAY).overBudget).toBe(false);
+    expect(summarizeMonth(over, '2027-03', TODAY).overBudget).toBe(true);
+  });
+
+  it('수입만 있는 달도 월별 기록에 나온다', () => {
+    const rows = monthlyHistory({ ...createInitialData(), incomes: [income('2026-10-30', 1_000)] }, TODAY);
+    expect(rows.map((r) => [r.month, r.extraIncome])).toEqual([
+      ['2026-12', 0],
+      ['2026-11', 0],
+      ['2026-10', 1_000],
+    ]);
   });
 });
 

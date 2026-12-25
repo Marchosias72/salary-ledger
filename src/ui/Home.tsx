@@ -5,7 +5,7 @@ import { Bar } from './Bar';
 
 const STATUS_CLASS = { 초과: 'over', '자동 반영': 'auto', 주의: 'warn', 여유: 'ok' } as const;
 
-function CategoryRow({ row }: { row: CategorySummary }) {
+function CategoryRow({ row, extra }: { row: CategorySummary; extra: number }) {
   const tone = STATUS_CLASS[row.status];
   return (
     <li className="category">
@@ -20,6 +20,7 @@ function CategoryRow({ row }: { row: CategorySummary }) {
       <p className="detail">
         {won(row.spent)} 씀 / 예산 {won(row.budget)}
         {row.overridden && ' · 직접 적은 금액'}
+        {extra > 0 && ` · 추가 수입 ${won(extra)} 포함`}
       </p>
     </li>
   );
@@ -43,7 +44,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
 
       {s.overBudget && (
         <p className="notice" role="alert">
-          예산 합계가 실수령액보다 {won(-s.categories.find((c) => c.category.budget === 'remainder')!.budget)} 많습니다.
+          예산 합계가 들어온 돈보다 {won(-s.categories.find((c) => c.category.budget === 'remainder')!.budget)} 많습니다.
           설정에서 예산을 줄여 주세요.
         </p>
       )}
@@ -52,6 +53,7 @@ export function Home({ data, month, today, onSetUp }: Props) {
         <div>
           <h2>{s.livingLeft < 0 ? '넘긴 생활비' : '남은 생활비'}</h2>
           <p className={`big ${s.livingLeft < 0 ? 'negative' : ''}`}>{won(Math.abs(s.livingLeft))}</p>
+          {s.extra.living > 0 && <p className="detail">추가 수입 {won(s.extra.living)} 포함</p>}
         </div>
         {s.dailyAllowance !== null && (
           <div>
@@ -80,12 +82,21 @@ export function Home({ data, month, today, onSetUp }: Props) {
 
       <dl className="totals">
         <div>
+          <dt>들어온 돈</dt>
+          <dd>{won(s.net + s.extraIncome)}</dd>
+          {s.extraIncome > 0 && <dd className="detail income">추가 수입 +{won(s.extraIncome)}</dd>}
+        </div>
+        <div>
           <dt>쓴 돈 (저축 제외)</dt>
           <dd>{won(s.spent)}</dd>
         </div>
         <div>
           <dt>저축</dt>
           <dd>{won(s.saved)}</dd>
+        </div>
+        <div>
+          <dt>남은 돈</dt>
+          <dd className={s.remaining < 0 ? 'negative' : ''}>{won(s.remaining)}</dd>
         </div>
       </dl>
 
@@ -99,7 +110,11 @@ export function Home({ data, month, today, onSetUp }: Props) {
         )}
         <ul className="rows">
           {s.categories.map((row) => (
-            <CategoryRow key={row.category.id} row={row} />
+            <CategoryRow
+              key={row.category.id}
+              row={row}
+              extra={row.category.budget === 'remainder' ? s.extra.reserve : row.category.isSavings ? s.extra.savings : 0}
+            />
           ))}
         </ul>
       </section>

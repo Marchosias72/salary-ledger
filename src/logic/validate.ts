@@ -1,4 +1,4 @@
-import type { AppData, Category, Expense, Plan, Subscription } from './budget';
+import type { AppData, Category, Expense, Income, Plan, Subscription } from './budget';
 import { isValidDate, isValidMonth } from './dates';
 
 type Obj = Record<string, unknown>;
@@ -63,12 +63,28 @@ function parseExpense(v: unknown): Expense {
   };
 }
 
+function parseIncome(v: unknown): Income {
+  check(isObj(v) && isText(v.id) && isText(v.source), '수입 기록');
+  check(isValidDate(v.date), '수입 날짜');
+  check(isWon(v.amount) && v.amount > 0, '수입 금액');
+  check(v.use === 'reserve' || v.use === 'living' || v.use === 'savings', '수입을 더할 곳');
+  check(v.memo === undefined || typeof v.memo === 'string', '수입 메모');
+  return {
+    id: v.id,
+    date: v.date,
+    source: v.source,
+    use: v.use,
+    amount: v.amount,
+    ...(v.memo ? { memo: v.memo as string } : {}),
+  };
+}
+
 /** 가져온 파일을 검사한다. 하나라도 틀리면 아무것도 바꾸지 않도록 오류를 던진다. */
 export function parseAppData(v: unknown): AppData {
   if (!isObj(v) || !isObj(v.plans) || !Array.isArray(v.expenses)) {
     throw new Error('이 앱에서 내보낸 파일이 아닙니다.');
   }
-  if (v.version !== 1) throw new Error('지원하지 않는 버전의 파일입니다.');
+  if (v.version !== 1 && v.version !== 2) throw new Error('지원하지 않는 버전의 파일입니다.');
   check(isObj(v.period), '월급날');
   const { payDay, adjust } = v.period;
   check(Number.isInteger(payDay) && (payDay as number) >= 1 && (payDay as number) <= 31, '월급날');
@@ -84,12 +100,19 @@ export function parseAppData(v: unknown): AppData {
   const known = new Set(Object.values(plans).flatMap((p) => p.categories.map((c) => c.id)));
   check(expenses.every((e) => known.has(e.categoryId)), '지출 항목');
 
+  // 1 버전에는 수입 기록이 없었다.
+  const rawIncomes = v.version === 1 ? [] : v.incomes;
+  check(Array.isArray(rawIncomes), '수입 기록');
+  const incomes = rawIncomes.map(parseIncome);
+  check(uniqueIds(incomes), '수입 기록');
+
   return {
-    version: 1,
+    version: 2,
     period: { payDay: payDay as number, adjust },
     startMonth: v.startMonth,
     plans,
     expenses,
+    incomes,
   };
 }
 

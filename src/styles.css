@@ -306,3 +306,9 @@ circle[class*='slice-'] { stroke: currentColor; }
 .slice-8 { color: var(--slice-8); }
 .slice-rest { color: var(--auto-fill); }
 @media (prefers-reduced-motion: reduce) { .donut circle { transition: none; } }
+
+.income { color: var(--accent); }
+.income-total { display: block; text-align: right; }
+.filter > p { text-align: right; }
+.week-row button { justify-content: flex-start; }
+.totals .detail { font-size: 0.8125rem; font-weight: 500; }

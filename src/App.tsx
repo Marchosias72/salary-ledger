@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Expense } from './logic/budget';
+import type { AppData, Entry } from './logic/budget';
 import { monthOf } from './logic/dates';
 import { Analysis } from './ui/Analysis';
 import { DataManager } from './ui/DataManager';
-import { ExpenseDialog } from './ui/ExpenseDialog';
+import { EntryDialog } from './ui/EntryDialog';
 import { History } from './ui/History';
 import { Home } from './ui/Home';
 import { MonthNav } from './ui/MonthNav';
@@ -13,8 +13,19 @@ import { useLedger, useToday } from './useLedger';
 import { useSync } from './useSync';
 
 type Tab = 'home' | 'history' | 'analysis' | 'settings';
-/** 열려 있는 지출 창. expense가 있으면 수정, 없으면 추가 */
-type Editing = { expense?: Expense; date?: string };
+/** 열려 있는 입력 창. entry가 있으면 수정, 없으면 추가 */
+type Editing = { entry?: Entry; date?: string };
+
+const KIND = {
+  expense: { list: 'expenses', saved: '지출을' },
+  income: { list: 'incomes', saved: '수입을' },
+} as const;
+
+/** 지출이나 수입 목록 하나만 바꾼 새 데이터를 만든다. */
+function changeList(data: AppData, kind: Entry['kind'], change: (list: Entry['item'][]) => Entry['item'][]): AppData {
+  const key = KIND[kind].list;
+  return { ...data, [key]: change(data[key]) };
+}
 type Toast = { key: number; text: string; undo?: () => void };
 
 const TOAST_MS = 7_000;
@@ -91,32 +102,30 @@ export function App() {
   const month = pickedMonth ?? current;
   const changeMonth = (next: string) => setPickedMonth(next === current ? null : next);
 
-  async function saveExpense(expense: Expense) {
-    const isEdit = editing?.expense !== undefined;
-    const ok = await update((d) => ({
-      ...d,
-      expenses: d.expenses.some((e) => e.id === expense.id)
-        ? d.expenses.map((e) => (e.id === expense.id ? expense : e))
-        : [...d.expenses, expense],
-    }));
+  async function saveEntry({ kind, item }: Entry) {
+    const isEdit = editing?.entry !== undefined;
+    const ok = await update((d) =>
+      changeList(d, kind, (list) =>
+        list.some((e) => e.id === item.id) ? list.map((e) => (e.id === item.id ? item : e)) : [...list, item],
+      ),
+    );
     if (ok) {
       setEditing(null);
-      notify(isEdit ? '지출을 수정했습니다.' : '지출을 저장했습니다.');
+      notify(`${KIND[kind].saved} ${isEdit ? '수정' : '저장'}했습니다.`);
     }
     return ok;
   }
 
-  async function deleteExpense(expense: Expense) {
-    const index = data!.expenses.findIndex((e) => e.id === expense.id);
-    const original = data!.expenses[index];
-    const ok = await update((d) => ({ ...d, expenses: d.expenses.filter((e) => e.id !== expense.id) }));
+  async function deleteEntry({ kind, item }: Entry) {
+    const list = data![KIND[kind].list];
+    const index = list.findIndex((e) => e.id === item.id);
+    const original = list[index];
+    const ok = await update((d) => changeList(d, kind, (l) => l.filter((e) => e.id !== item.id)));
     setEditing(null);
-    if (!ok) return;
-    notify('지출을 삭제했습니다.', () =>
+    if (!ok || !original) return;
+    notify(`${KIND[kind].saved} 삭제했습니다.`, () =>
       update((d) =>
-        d.expenses.some((e) => e.id === original.id)
-          ? d
-          : { ...d, expenses: d.expenses.toSpliced(index, 0, original) },
+        changeList(d, kind, (l) => (l.some((e) => e.id === original.id) ? l : l.toSpliced(index, 0, original))),
       ),
     );
   }
@@ -125,7 +134,7 @@ export function App() {
     finishTyping();
     setEditing({ date });
   };
-  const openEdit = (expense: Expense) => setEditing({ expense });
+  const openEdit = (entry: Entry) => setEditing({ entry });
 
   const openTab = (id: Tab) => {
     finishTyping();
@@ -200,7 +209,7 @@ export function App() {
       <nav className="tabs" aria-label="화면">
         {tabButton('home', '이번 달')}
         {tabButton('history', '내역')}
-        <button type="button" className="add" aria-label="지출 추가" onClick={() => openAdd()}>
+        <button type="button" className="add" aria-label="지출·수입 추가" onClick={() => openAdd()}>
           +
         </button>
         {tabButton('analysis', '분석')}
@@ -208,13 +217,13 @@ export function App() {
       </nav>
 
       {editing && (
-        <ExpenseDialog
+        <EntryDialog
           data={data}
           today={today}
-          expense={editing.expense}
+          entry={editing.entry}
           initialDate={editing.date}
-          onSave={saveExpense}
-          onDelete={deleteExpense}
+          onSave={saveEntry}
+          onDelete={deleteEntry}
           onClose={() => setEditing(null)}
         />
       )}

@@ -88,7 +88,12 @@ export const restoreSync = (state: SyncState | null): Promise<void> =>
   });
 
 export const syncStore: SyncStore = {
-  read: () => transact(({ data, sync }) => ({ data: parseSaved(data), sync })),
+  read: () =>
+    transact(({ data, sync }) => ({
+      data: parseSaved(data),
+      // 맞춘 내용도 예전 버전일 수 있어 지금 형식으로 바꿔 비교한다.
+      sync: sync && { ...sync, base: sync.base && parseAppData(sync.base) },
+    })),
   commit: (snapshot, merged, target) =>
     transact((saved, store) => {
       const { sync } = saved;

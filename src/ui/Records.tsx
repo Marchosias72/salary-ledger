@@ -23,6 +23,14 @@ export function Records({ data, today, onOpen }: { data: AppData; today: string;
             </div>
             <dl>
               <div>
+                <dt>들어온 돈</dt>
+                <dd>{won(r.net + r.extraIncome)}</dd>
+              </div>
+              <div>
+                <dt>추가 수입</dt>
+                <dd>{won(r.extraIncome)}</dd>
+              </div>
+              <div>
                 <dt>쓴 돈</dt>
                 <dd>{won(r.spent)}</dd>
               </div>

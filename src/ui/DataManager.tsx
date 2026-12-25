@@ -81,8 +81,8 @@ export function DataManager({ data, today, replace, synced = false, notify }: Pr
       {incoming && (
         <Dialog title="데이터 가져오기" onClose={() => setIncoming(null)}>
           <p>
-            {data && `지금 이 기기에 있는 지출 ${data.expenses.length}건과 예산 설정을 모두 지우고, `}
-            파일의 지출 {incoming.expenses.length}건과 예산 설정으로 바꿉니다.
+            {data && `지금 이 기기에 있는 지출 ${data.expenses.length}건, 추가 수입 ${data.incomes.length}건과 예산 설정을 모두 지우고, `}
+            파일의 지출 {incoming.expenses.length}건, 추가 수입 {incoming.incomes.length}건과 예산 설정으로 바꿉니다.
             {synced && ' 연결된 다른 기기에도 적용됩니다.'} 되돌릴 수 없습니다.
           </p>
           <button

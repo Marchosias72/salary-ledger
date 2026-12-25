@@ -186,6 +186,35 @@ describe('두 기기 맞추기', () => {
   });
 });
 
+describe('추가 수입 맞추기', () => {
+  const income = (id: string) => ({ id, date: '2027-02-01', source: '용돈', use: 'living' as const, amount: 50_000 });
+
+  it('두 기기에서 적은 수입을 합치고, 지운 것은 지운다', async () => {
+    await connected();
+    phone.data = { ...phone.data, incomes: [income('p1'), income('p2')] };
+    laptop.data = { ...laptop.data, incomes: [income('l')] };
+    await phone.go();
+    await laptop.go();
+    laptop.data = { ...laptop.data, incomes: laptop.data.incomes.filter((i) => i.id !== 'p1') };
+    await laptop.go();
+    await phone.go();
+    expect(phone.data.incomes.map((i) => i.id).sort()).toEqual(['l', 'p2']);
+  });
+
+  it('저장소 파일이 1 버전이면 읽기만 할 때는 두고, 바꿀 때 2로 올린다', async () => {
+    await connected();
+    const { incomes: _, ...old } = hub.data;
+    hub.put(encode(JSON.stringify({ ...old, version: 1 })));
+    await phone.go();
+    expect(hub.data.version).toBe(1);
+    phone.data = { ...phone.data, incomes: [income('p')] };
+    await phone.go();
+    expect(hub.data).toMatchObject({ version: 2, incomes: [{ id: 'p' }] });
+    await laptop.go();
+    expect(laptop.data.incomes).toHaveLength(1);
+  });
+});
+
 describe('동시에 저장', () => {
   it('쓰기 직전에 다른 기기가 저장하면 다시 읽고 합친다', async () => {
     await connected();
