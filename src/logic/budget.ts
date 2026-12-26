@@ -9,7 +9,7 @@ export type Expense = {
 };
 
 /** 추가 수입을 더할 곳. 'living'은 식비에 더한다. (저장된 기록과 맞추려고 이름은 그대로 둔다) */
-export type IncomeUse = 'reserve' | 'living' | 'savings';
+export type IncomeUse = 'reserve' | 'living' | 'leisure' | 'savings';
 
 /** 월급 외에 실제로 받은 돈 */
 export type Income = {
@@ -123,7 +123,7 @@ export type MonthSummary = {
 };
 
 export const FOOD_ID = 'food';
-const LEISURE_ID = 'leisure';
+export const LEISURE_ID = 'leisure';
 
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 
@@ -212,8 +212,13 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
   const records = inRange(data.expenses, period.start, period.end);
   const incomes = inRange(data.incomes, period.start, period.end);
   const extraFor = (use: IncomeUse) => sum(incomes.filter((i) => i.use === use).map((i) => i.amount));
-  const extra = { reserve: extraFor('reserve'), living: extraFor('living'), savings: extraFor('savings') };
-  const extraIncome = extra.reserve + extra.living + extra.savings;
+  const extra = {
+    reserve: extraFor('reserve'),
+    living: extraFor('living'),
+    leisure: extraFor('leisure'),
+    savings: extraFor('savings'),
+  };
+  const extraIncome = sum(Object.values(extra));
   const savingsId = plan.categories.find((c) => c.isSavings)?.id;
 
   const categories = plan.categories.map((category): CategorySummary => {
@@ -221,7 +226,8 @@ export function summarizeMonth(data: AppData, month: string, today: string): Mon
     const planned =
       budgets[category.id] +
       (category.budget === 'remainder' ? extra.reserve : 0) +
-      (category.id === FOOD_ID ? extra.living : 0);
+      (category.id === FOOD_ID ? extra.living : 0) +
+      (category.id === LEISURE_ID ? extra.leisure : 0);
     const auto = category.mode === 'auto' && month >= data.startMonth;
     const recorded = own.length > 0 ? sum(own.map((e) => e.amount)) : auto ? planned : 0;
     // 저축하기로 한 수입은 받은 만큼 바로 저축한 것으로 본다. 예산도 같이 늘려 초과로 보이지 않게 한다.

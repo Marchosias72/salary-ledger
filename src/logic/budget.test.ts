@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { budgetLimit, budgetsOf, changePlan, monthlyHistory, netIncome, planFor, setBudget, summarizeMonth, type AppData, type IncomeUse } from './budget';
 import { addDays, periodOf } from './dates';
 import { createSampleData as createInitialData } from './sampleData';
+import { parseAppData } from './validate';
 
 const TODAY = '2026-12-25';
 
@@ -318,6 +319,17 @@ describe('추가 수입', () => {
     expect(s).toMatchObject({ foodLeft: 462_000, livingLeft: 685_450, dailyAllowance: 14_900, weeklyLimit: 104_300 });
     expect(find(s, 'reserve').budget).toBe(find(before, 'reserve').budget);
     expect(s.remaining).toBe(before.remaining + 62_000);
+  });
+
+  it('생활·여가비에 더하면 그 예산만 늘고 식비 한도는 그대로다', () => {
+    const withLeisure = { ...createInitialData(), incomes: [income('2027-01-30', 60_000, 'leisure')] };
+    const s = summarizeMonth(withLeisure, '2027-01', '2027-02-01');
+    expect(find(s, 'leisure').budget).toBe(find(before, 'leisure').budget + 60_000);
+    expect(find(s, 'reserve').budget).toBe(find(before, 'reserve').budget);
+    expect(s).toMatchObject({ foodLeft: before.foodLeft, week: before.week, dailyAllowance: before.dailyAllowance });
+    expect(s.flexible.left).toBe(before.flexible.left + 60_000);
+    expect(s).toMatchObject({ extraIncome: 60_000, remaining: before.remaining + 60_000 });
+    expect(parseAppData(JSON.parse(JSON.stringify(withLeisure)))).toEqual(withLeisure);
   });
 
   it('저축에 더하면 바로 저축한 것으로 세고 남은 돈은 그대로다', () => {

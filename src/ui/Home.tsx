@@ -1,5 +1,5 @@
 import { dayLabel, monthLabel, monthName, shortDay, won } from '../format';
-import { FOOD_ID, summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
+import { FOOD_ID, LEISURE_ID, summarizeMonth, type AppData, type CategorySummary } from '../logic/budget';
 import { carriedInto, pendingCarry, type CarryChoice } from '../logic/carry';
 import { periodOf } from '../logic/dates';
 import { Bar } from './Bar';
@@ -49,11 +49,12 @@ export function Home({ data, month, today, onSetUp, onCarry }: Props) {
   const carriedTo = ({ category }: CategorySummary) => {
     if (carried?.use === 'reserve') return category.budget === 'remainder' ? carriedAmount : 0;
     if (carried?.use === 'savings') return category.isSavings ? carriedAmount : 0;
-    return category.id === FOOD_ID ? carriedAmount : 0;
+    return category.id === (carried?.use === 'leisure' ? LEISURE_ID : FOOD_ID) ? carriedAmount : 0;
   };
   const extraOf = ({ category }: CategorySummary) => {
     if (category.budget === 'remainder') return s.extra.reserve;
     if (category.isSavings) return s.extra.savings;
+    if (category.id === LEISURE_ID) return s.extra.leisure;
     return category.id === FOOD_ID ? s.extra.living : 0;
   };
   const weekOver = s.week !== null && s.weekSpent > s.week.limit;

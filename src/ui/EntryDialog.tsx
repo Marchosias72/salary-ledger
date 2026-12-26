@@ -21,6 +21,7 @@ type Props = {
 const USE_HINTS: Record<IncomeUse, string> = {
   reserve: '예비비가 늘고, 하루 쓸 수 있는 식비는 그대로입니다.',
   living: '남은 식비와 하루 쓸 수 있는 식비, 주간 한도가 늘어납니다.',
+  leisure: '생활·여가비가 늘고, 하루 쓸 수 있는 식비는 그대로입니다.',
   savings: '바로 저축한 것으로 계산합니다. 저축 지출로 또 적지 마세요.',
 };
 
@@ -120,7 +121,7 @@ export function EntryDialog({ data, today, entry, initialDate, onSave, onDelete,
           <fieldset>
             <legend className="field-label">더할 곳</legend>
             <div className="chips">
-              {(['reserve', 'living', 'savings'] as const).map((u) => (
+              {(['reserve', 'living', 'leisure', 'savings'] as const).map((u) => (
                 <label key={u} className="chip">
                   <input type="radio" name="use" value={u} checked={u === use} onChange={() => setUse(u)} />
                   <span>{USE_NAMES[u]}</span>

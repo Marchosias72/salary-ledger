@@ -1,10 +1,12 @@
-import type { AppData, Category, Expense, Income, Plan, Subscription } from './budget';
+import type { AppData, Category, Expense, Income, IncomeUse, Plan, Subscription } from './budget';
 import { isValidDate, isValidMonth } from './dates';
 
 type Obj = Record<string, unknown>;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+const USES: IncomeUse[] = ['reserve', 'living', 'leisure', 'savings'];
+const isUse = (v: unknown): v is IncomeUse => USES.includes(v as IncomeUse);
 const isWon = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 
 function check(ok: boolean, what: string): asserts ok {
@@ -67,7 +69,7 @@ function parseIncome(v: unknown): Income {
   check(isObj(v) && isText(v.id) && isText(v.source), '수입 기록');
   check(isValidDate(v.date), '수입 날짜');
   check(isWon(v.amount) && v.amount > 0, '수입 금액');
-  check(v.use === 'reserve' || v.use === 'living' || v.use === 'savings', '수입을 더할 곳');
+  check(isUse(v.use), '수입을 더할 곳');
   check(v.memo === undefined || typeof v.memo === 'string', '수입 메모');
   return {
     id: v.id,
