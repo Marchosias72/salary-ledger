@@ -8,7 +8,9 @@ import {
   type BackgroundSlot,
 } from './storage';
 
-const MAX_SIDE = 1_600;
+/** 4K 모니터에서도 늘어나 보이지 않는 크기. iOS 캔버스 한도(약 1,677만 화소)보다는 작다. */
+const MAX_SIDE = 3_840;
+const JPEG_QUALITY = 0.92;
 
 /** 화면에 맞게 줄여 다시 저장한다. 이때 사진에 들어 있던 촬영 위치 같은 정보도 빠진다. */
 async function shrink(file: Blob): Promise<Blob> {
@@ -17,10 +19,12 @@ async function shrink(file: Blob): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
-  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext('2d')!;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
   image.close();
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('사진 변환 실패'))), 'image/jpeg', 0.85),
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('사진 변환 실패'))), 'image/jpeg', JPEG_QUALITY),
   );
 }
 
