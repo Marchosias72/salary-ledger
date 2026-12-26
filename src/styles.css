@@ -68,7 +68,10 @@ main {
   margin: 0 auto;
   padding: calc(12px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom));
 }
-main > section, main > dl { margin-top: 28px; }
+/* 넓은 화면에서 두 줄로 나누는 묶음. 좁은 화면에서는 없는 것과 같다. */
+.cols, .col { display: contents; }
+.add-label { display: none; }
+main > section, main > dl, :where(.col) > section, :where(.col) > dl { margin-top: 28px; }
 
 .month-nav { display: flex; align-items: center; justify-content: space-between; text-align: center; }
 .month-nav p { color: var(--muted); font-size: 0.875rem; }
@@ -79,7 +82,7 @@ main > section, main > dl { margin-top: 28px; }
 .month-nav .quiet { min-height: 32px; }
 
 .hero { display: grid; gap: 16px; padding: 20px; border-radius: 16px; background: var(--surface); }
-.month-nav + .hero, .page-head + .hero { margin-top: 12px; }
+.month-nav + .cols > .col:first-child > .hero { margin-top: 12px; }
 .hero h2, .totals dt { font-size: 0.9375rem; font-weight: 500; color: var(--muted); }
 .big { font-size: clamp(1.75rem, 9vw, 2.375rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 .detail, .hint { font-size: 0.875rem; color: var(--muted); }
@@ -373,7 +376,7 @@ input[type='range']::-moz-range-thumb {
   }
 }
 .has-photo main { padding-left: 12px; padding-right: 12px; }
-.has-photo main > :is(header, section, dl, ul, .filter, .calendar, .empty) {
+.has-photo :where(main, .col) > :is(header, section, dl, ul, .filter, .calendar, .empty) {
   margin-top: 12px; padding: 14px; border-radius: 16px;
   background: color-mix(in srgb, var(--surface) var(--panel, 35%), transparent);
 }
@@ -392,3 +395,58 @@ input[type='range']::-moz-range-thumb {
 .hero-month { padding-top: 12px; border-top: 1px solid var(--line); }
 .has-photo main .chip input:not(:checked) + span { background: var(--field); }
 .has-photo .chip input:checked + span, .has-photo .week-row button[aria-pressed='true'] .day-number, .has-photo .tabs .add { text-shadow: none; }
+
+/*
+ * 컴퓨터처럼 넓은 화면: 메뉴를 왼쪽에 세우고 내용을 두 줄로 나눈다.
+ * 높이 조건은 휴대폰을 가로로 눕혔을 때를 뺀다.
+ */
+@media (min-width: 960px) and (min-height: 500px) {
+  html { scrollbar-gutter: stable; }
+  body { padding-left: 208px; }
+  main { max-width: 1160px; padding: 24px 28px 48px; }
+  .has-photo main { padding-left: 28px; padding-right: 28px; }
+
+  .tabs {
+    inset: 0 auto 0 0; width: 208px; grid-template-columns: 1fr; align-content: start; gap: 4px; padding: 24px 12px;
+    border-top: 0; border-right: 1px solid var(--line);
+  }
+  .tabs button { padding: 0 16px; border-radius: 12px; text-align: left; }
+  .tabs button[aria-current] { background: var(--accent-soft); }
+  .has-photo .tabs button[aria-current] { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
+  .tabs .add {
+    order: -1; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px;
+    margin-bottom: 12px; padding: 0; border-radius: 12px; font-size: 1.5rem;
+  }
+  .add-label { display: inline; font-size: 0.9375rem; font-weight: 700; }
+
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; margin-top: 16px; }
+  .col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .col > :is(section, dl, .filter, .calendar, .empty), .month-nav + .cols > .col:first-child > .hero { margin-top: 0; }
+  :where(.col) > :is(section, dl, .filter, .calendar) { padding: 20px; border-radius: 16px; background: var(--surface); }
+
+  .hero { grid-template-columns: 1fr 1fr; align-items: start; }
+  .hero-month { grid-column: 1 / -1; }
+  .big { font-size: clamp(1.5rem, 2.4vw, 2.125rem); white-space: nowrap; }
+
+  .cols:has(.calendar) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .cols:has(.calendar) > .col:first-child { position: sticky; top: 24px; }
+  .week-row button { min-height: 76px; padding: 8px 0; gap: 4px; }
+  .week-row.names { font-size: 0.875rem; }
+  .day-number { min-width: 30px; height: 30px; border-radius: 15px; font-size: 1rem; }
+  .day-total { font-size: 0.8125rem; }
+
+  main > .segments { max-width: 360px; }
+  .plot { height: 280px; }
+  .donut { width: 260px; }
+  .records dl { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+  .sheet { max-width: 480px; max-height: 90dvh; margin: auto; border-radius: 20px; }
+  .toast { left: calc(50% + 104px); bottom: 32px; }
+
+  @media (hover: hover) {
+    .tabs button:not(.add, [aria-current]):hover, .week-row button:not([aria-pressed='true']):hover, .expense:hover {
+      background: color-mix(in srgb, var(--text) 8%, transparent);
+    }
+    .expense:hover { border-radius: 8px; }
+  }
+}

@@ -84,133 +84,138 @@ export function Home({ data, month, today, onSetUp, onCarry }: Props) {
         />
       )}
 
-      <section className="hero" aria-label="식비 요약">
-        {s.week ? (
-          <div>
-            <h2>{s.week.left < 0 ? '이번 주 넘긴 식비' : '이번 주 남은 식비'}</h2>
-            <p className={`big ${s.week.left < 0 ? 'negative' : ''}`}>{won(Math.abs(s.week.left))}</p>
-            {s.week.capped && <p className="detail">이달 남은 식비에 맞춘 금액입니다.</p>}
-          </div>
-        ) : (
-          <div>
-            <h2>{s.foodLeft < 0 ? '넘긴 식비' : '남은 식비'}</h2>
-            <p className={`big ${s.foodLeft < 0 ? 'negative' : ''}`}>{won(Math.abs(s.foodLeft))}</p>
-          </div>
-        )}
-        {s.dailyAllowance !== null && (
-          <div>
-            <h2>하루 쓸 수 있는 식비</h2>
-            <p className="big">{won(s.dailyAllowance)}</p>
-            <p className="detail">
-              {s.week ? `오늘부터 ${s.week.end === s.period.end ? '이달 마지막 날' : '토요일'}까지 ${s.week.daysLeft}일` : `${s.daysLeft}일 동안`}
-            </p>
-          </div>
-        )}
-        {(s.week || s.extra.living > 0) && (
-          <p className="detail hero-month">
-            {s.week && `이달 식비 ${leftText(s.foodLeft)}`}
-            {s.week && s.extra.living > 0 && ' · '}
-            {s.extra.living > 0 && `추가 수입 ${won(s.extra.living)} 포함`}
-          </p>
-        )}
-      </section>
+      <div className="cols">
+        <div className="col">
+          <section className="hero" aria-label="식비 요약">
+            {s.week ? (
+              <div>
+                <h2>{s.week.left < 0 ? '이번 주 넘긴 식비' : '이번 주 남은 식비'}</h2>
+                <p className={`big ${s.week.left < 0 ? 'negative' : ''}`}>{won(Math.abs(s.week.left))}</p>
+                {s.week.capped && <p className="detail">이달 남은 식비에 맞춘 금액입니다.</p>}
+              </div>
+            ) : (
+              <div>
+                <h2>{s.foodLeft < 0 ? '넘긴 식비' : '남은 식비'}</h2>
+                <p className={`big ${s.foodLeft < 0 ? 'negative' : ''}`}>{won(Math.abs(s.foodLeft))}</p>
+              </div>
+            )}
+            {s.dailyAllowance !== null && (
+              <div>
+                <h2>하루 쓸 수 있는 식비</h2>
+                <p className="big">{won(s.dailyAllowance)}</p>
+                <p className="detail">
+                  {s.week ? `오늘부터 ${s.week.end === s.period.end ? '이달 마지막 날' : '토요일'}까지 ${s.week.daysLeft}일` : `${s.daysLeft}일 동안`}
+                </p>
+              </div>
+            )}
+            {(s.week || s.extra.living > 0) && (
+              <p className="detail hero-month">
+                {s.week && `이달 식비 ${leftText(s.foodLeft)}`}
+                {s.week && s.extra.living > 0 && ' · '}
+                {s.extra.living > 0 && `추가 수입 ${won(s.extra.living)} 포함`}
+              </p>
+            )}
+          </section>
 
-      {s.week && (
-        <section className="week">
-          <div className="line">
-            <h2>이번 주 식비</h2>
-            <strong className={weekOver ? 'negative' : ''}>{won(s.weekSpent)}</strong>
-          </div>
-          <Bar value={s.weekSpent} max={s.week.limit} tone={weekOver ? 'over' : 'ok'} />
-          <p className="detail">
-            {s.week.days === 7 ? '일~토' : `${shortDay(s.week.start)}~${shortDay(s.week.end)} · ${s.week.days}일`} 기준 · 주간 한도{' '}
-            {won(s.week.limit)}
-            {weekOver && ` · ${won(s.weekSpent - s.week.limit)} 초과`}
-          </p>
-          {/* 몇백 원은 반올림 때문에 생기는 차이라 알리지 않는다. */}
-          {Math.abs(s.week.adjusted) >= 500 && (
-            <p className="detail">
-              앞에서 {s.week.adjusted > 0 ? '남은' : '넘긴'} 식비를 나눠 한도가 {won(Math.abs(s.week.adjusted))}{' '}
-              {s.week.adjusted > 0 ? '늘었습니다' : '줄었습니다'}.
-            </p>
+          {s.week && (
+            <section className="week">
+              <div className="line">
+                <h2>이번 주 식비</h2>
+                <strong className={weekOver ? 'negative' : ''}>{won(s.weekSpent)}</strong>
+              </div>
+              <Bar value={s.weekSpent} max={s.week.limit} tone={weekOver ? 'over' : 'ok'} />
+              <p className="detail">
+                {s.week.days === 7 ? '일~토' : `${shortDay(s.week.start)}~${shortDay(s.week.end)} · ${s.week.days}일`} 기준 · 주간 한도{' '}
+                {won(s.week.limit)}
+                {weekOver && ` · ${won(s.weekSpent - s.week.limit)} 초과`}
+              </p>
+              {/* 몇백 원은 반올림 때문에 생기는 차이라 알리지 않는다. */}
+              {Math.abs(s.week.adjusted) >= 500 && (
+                <p className="detail">
+                  앞에서 {s.week.adjusted > 0 ? '남은' : '넘긴'} 식비를 나눠 한도가 {won(Math.abs(s.week.adjusted))}{' '}
+                  {s.week.adjusted > 0 ? '늘었습니다' : '줄었습니다'}.
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {s.position === 'future' && (
-        <section className="week">
-          <div className="line">
-            <h2>주간 식비 한도</h2>
-            <strong>{won(s.weeklyLimit)}</strong>
-          </div>
-          <p className="detail">일~토 7일 기준</p>
-        </section>
-      )}
-
-      <section className="week">
-        <div className="line">
-          <h2>
-            {s.position === 'current' ? '이번 달' : monthName(month, data.period)}{' '}
-            {s.flexible.parts.map((p) => p.category.name).join(' + ')}
-          </h2>
-          <strong className={s.flexible.left < 0 ? 'negative' : ''}>{leftText(s.flexible.left)}</strong>
-        </div>
-        <Bar value={s.flexible.spent} max={s.flexible.budget} tone={s.flexible.left < 0 ? 'over' : 'ok'} />
-        <p className="detail">
-          {won(s.flexible.spent)} 씀 / 예산 {won(s.flexible.budget)}
-        </p>
-        <ul className="parts">
-          {s.flexible.parts.map((p) => (
-            <li key={p.category.id}>
-              <span>{p.category.name}</span>
-              <span className={p.left < 0 ? 'negative' : ''}>{leftText(p.left)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <dl className="totals">
-        <div>
-          <dt>들어온 돈</dt>
-          <dd className="income">{won(s.net + s.extraIncome)}</dd>
-          {carriedAmount > 0 && <dd className="detail income">지난달 남은 돈 +{won(carriedAmount)}</dd>}
-          {s.extraIncome > carriedAmount && (
-            <dd className="detail income">추가 수입 +{won(s.extraIncome - carriedAmount)}</dd>
+          {s.position === 'future' && (
+            <section className="week">
+              <div className="line">
+                <h2>주간 식비 한도</h2>
+                <strong>{won(s.weeklyLimit)}</strong>
+              </div>
+              <p className="detail">일~토 7일 기준</p>
+            </section>
           )}
-        </div>
-        <div>
-          <dt>쓴 돈 (저축 제외)</dt>
-          <dd>{won(s.spent)}</dd>
-        </div>
-        <div>
-          <dt>저축</dt>
-          <dd>{won(s.saved)}</dd>
-        </div>
-        <div>
-          <dt>남은 돈</dt>
-          <dd className={s.remaining < 0 ? 'negative' : ''}>{won(s.remaining)}</dd>
-        </div>
-      </dl>
 
-      <section>
-        <h2 className="section-title">항목별 예산</h2>
-        {month < data.startMonth && (
-          <p className="hint">
-            자동 항목은 {monthLabel(data.startMonth, data.period)}({dayLabel(periodOf(data.startMonth, data.period).start)}
-            )부터 반영됩니다.
-          </p>
-        )}
-        <ul className="rows">
-          {s.categories.map((row) => (
-            <CategoryRow
-              key={row.category.id}
-              row={row}
-              extra={extraOf(row)}
-              carried={carriedTo(row)}
-            />
-          ))}
-        </ul>
-      </section>
+          <section className="week">
+            <div className="line">
+              <h2>
+                {s.position === 'current' ? '이번 달' : monthName(month, data.period)}{' '}
+                {s.flexible.parts.map((p) => p.category.name).join(' + ')}
+              </h2>
+              <strong className={s.flexible.left < 0 ? 'negative' : ''}>{leftText(s.flexible.left)}</strong>
+            </div>
+            <Bar value={s.flexible.spent} max={s.flexible.budget} tone={s.flexible.left < 0 ? 'over' : 'ok'} />
+            <p className="detail">
+              {won(s.flexible.spent)} 씀 / 예산 {won(s.flexible.budget)}
+            </p>
+            <ul className="parts">
+              {s.flexible.parts.map((p) => (
+                <li key={p.category.id}>
+                  <span>{p.category.name}</span>
+                  <span className={p.left < 0 ? 'negative' : ''}>{leftText(p.left)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <dl className="totals">
+            <div>
+              <dt>들어온 돈</dt>
+              <dd className="income">{won(s.net + s.extraIncome)}</dd>
+              {carriedAmount > 0 && <dd className="detail income">지난달 남은 돈 +{won(carriedAmount)}</dd>}
+              {s.extraIncome > carriedAmount && (
+                <dd className="detail income">추가 수입 +{won(s.extraIncome - carriedAmount)}</dd>
+              )}
+            </div>
+            <div>
+              <dt>쓴 돈 (저축 제외)</dt>
+              <dd>{won(s.spent)}</dd>
+            </div>
+            <div>
+              <dt>저축</dt>
+              <dd>{won(s.saved)}</dd>
+            </div>
+            <div>
+              <dt>남은 돈</dt>
+              <dd className={s.remaining < 0 ? 'negative' : ''}>{won(s.remaining)}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="col">
+          <section>
+            <h2 className="section-title">항목별 예산</h2>
+            {month < data.startMonth && (
+              <p className="hint">
+                자동 항목은 {monthLabel(data.startMonth, data.period)}({dayLabel(periodOf(data.startMonth, data.period).start)}
+                )부터 반영됩니다.
+              </p>
+            )}
+            <ul className="rows">
+              {s.categories.map((row) => (
+                <CategoryRow
+                  key={row.category.id}
+                  row={row}
+                  extra={extraOf(row)}
+                  carried={carriedTo(row)}
+                />
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
     </>
   );
 }

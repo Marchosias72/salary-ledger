@@ -233,7 +233,7 @@ export function App() {
         {tabButton('home', '이번 달')}
         {tabButton('history', '내역')}
         <button type="button" className="add" aria-label="지출·수입 추가" onClick={() => openAdd()}>
-          +
+          +<span className="add-label">지출·수입 추가</span>
         </button>
         {tabButton('analysis', '분석')}
         {tabButton('settings', '설정')}

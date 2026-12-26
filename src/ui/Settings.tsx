@@ -158,71 +158,76 @@ export function Settings({ data, currentMonth, today, update, replace, sync, bac
         </p>
       )}
 
-      <section>
-        <h2 className="section-title">월급</h2>
-        <ul className="rows settings">
-          <li>
-            <label htmlFor="gross">세전 월급</label>
-            <MoneyField
-              id="gross"
-              label="세전 월급"
-              value={plan.income.gross}
-              onCommit={(gross) => edit((p) => ({ ...p, income: { ...p.income, gross } }))}
-            />
-          </li>
-          <li>
-            <label htmlFor="tax-rate">세율</label>
-            <TaxField
-              rate={plan.income.taxRate}
-              onCommit={(taxRate) => edit((p) => ({ ...p, income: { ...p.income, taxRate } }))}
-            />
-          </li>
-          <li>
-            <span>실수령액</span>
-            <strong>{won(netIncome(plan.income))}</strong>
-          </li>
-        </ul>
-      </section>
+      <div className="cols">
+        <div className="col">
+          <section>
+            <h2 className="section-title">월급</h2>
+            <ul className="rows settings">
+              <li>
+                <label htmlFor="gross">세전 월급</label>
+                <MoneyField
+                  id="gross"
+                  label="세전 월급"
+                  value={plan.income.gross}
+                  onCommit={(gross) => edit((p) => ({ ...p, income: { ...p.income, gross } }))}
+                />
+              </li>
+              <li>
+                <label htmlFor="tax-rate">세율</label>
+                <TaxField
+                  rate={plan.income.taxRate}
+                  onCommit={(taxRate) => edit((p) => ({ ...p, income: { ...p.income, taxRate } }))}
+                />
+              </li>
+              <li>
+                <span>실수령액</span>
+                <strong>{won(netIncome(plan.income))}</strong>
+              </li>
+            </ul>
+          </section>
 
-      <BudgetEditor
-        plan={plan}
-        edit={edit}
-        onModeChange={(id, mode) => editCategory(id, { mode })}
-        notify={notify}
-      />
-
-      <section>
-        <div className="line section-title">
-          <h2>구독 목록</h2>
-          <strong>{won(subscriptionsTotal(plan))}</strong>
+          <BudgetEditor
+            plan={plan}
+            edit={edit}
+            onModeChange={(id, mode) => editCategory(id, { mode })}
+            notify={notify}
+          />
         </div>
-        <ul className="rows">
-          {plan.subscriptions.map((s, i) => (
-            <li key={s.id} className="subscription">
-              <NameField value={s.name} onCommit={(name) => editSubscription(s.id, { name })} />
-              <MoneyField
-                label={`${s.name} 금액`}
-                value={s.amount}
-                onCommit={(amount) => editSubscription(s.id, { amount })}
-              />
-              <button
-                type="button"
-                className="quiet"
-                aria-label={`${s.name} 삭제`}
-                onClick={() => removeSubscription(s, i)}
-              >
-                삭제
-              </button>
-            </li>
-          ))}
-        </ul>
-        <AddSubscription onAdd={(s) => edit((p) => ({ ...p, subscriptions: [...p.subscriptions, s] }))} />
-      </section>
+        <div className="col">
+          <section>
+            <div className="line section-title">
+              <h2>구독 목록</h2>
+              <strong>{won(subscriptionsTotal(plan))}</strong>
+            </div>
+            <ul className="rows">
+              {plan.subscriptions.map((s, i) => (
+                <li key={s.id} className="subscription">
+                  <NameField value={s.name} onCommit={(name) => editSubscription(s.id, { name })} />
+                  <MoneyField
+                    label={`${s.name} 금액`}
+                    value={s.amount}
+                    onCommit={(amount) => editSubscription(s.id, { amount })}
+                  />
+                  <button
+                    type="button"
+                    className="quiet"
+                    aria-label={`${s.name} 삭제`}
+                    onClick={() => removeSubscription(s, i)}
+                  >
+                    삭제
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <AddSubscription onAdd={(s) => edit((p) => ({ ...p, subscriptions: [...p.subscriptions, s] }))} />
+          </section>
 
-      <BackgroundSettings control={background} notify={notify} />
-      <SyncSettings sync={sync} notify={notify} />
-      <DataManager data={data} today={today} replace={replace} synced={sync.info !== null} notify={notify} />
-      <AppVersion />
+          <BackgroundSettings control={background} notify={notify} />
+          <SyncSettings sync={sync} notify={notify} />
+          <DataManager data={data} today={today} replace={replace} synced={sync.info !== null} notify={notify} />
+          <AppVersion />
+        </div>
+      </div>
     </>
   );
 }
