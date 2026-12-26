@@ -429,7 +429,14 @@ input[type='range']::-moz-range-thumb {
   .big { font-size: clamp(1.5rem, 2.4vw, 2.125rem); white-space: nowrap; }
 
   .cols:has(.calendar) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-  .cols:has(.calendar) > .col:first-child { position: sticky; top: 24px; }
+  /* 내역: 달력은 그대로 두고 목록만 스크롤한다. 목록 높이는 화면 아래까지, 달력이 더 길면 달력에 맞춘다. */
+  main:has(.calendar) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 24px; }
+  main > .cols:has(.calendar) { flex: 1; align-items: stretch; }
+  .col:has(> .calendar) { align-content: start; }
+  .entry-list {
+    contain: size; align-content: start; margin-right: -20px; padding-right: 9px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-gutter: stable;
+  }
   .week-row button { min-height: 76px; padding: 8px 0; gap: 4px; }
   .week-row.names { font-size: 0.875rem; }
   .day-number { min-width: 30px; height: 30px; border-radius: 15px; font-size: 1rem; }

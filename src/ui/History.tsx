@@ -73,7 +73,8 @@ export function History({ data, month, today, onEdit, onAdd }: Props) {
             onSelect={setSelected}
           />
         </div>
-        <div className="col">
+        {/* 넓은 화면에서는 따로 스크롤된다. 고른 날이나 항목이 바뀌면 맨 위부터 보여준다. */}
+        <div className="col entry-list" key={`${selected} ${filter}`}>
           {days.length === 0 && (
             <p className="empty">
               {filter ? `${filterName} 기록이 없습니다.` : '아직 적은 지출이 없습니다. 아래 + 버튼으로 추가하세요.'}
