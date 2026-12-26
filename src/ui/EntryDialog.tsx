@@ -32,7 +32,7 @@ export function EntryDialog({ data, today, entry, initialDate, onSave, onDelete,
   const [amount, setAmount] = useState<number | null>(entry?.item.amount ?? null);
   const [categoryId, setCategoryId] = useState(entry?.kind === 'expense' ? entry.item.categoryId : '');
   const [source, setSource] = useState(entry?.kind === 'income' ? entry.item.source : '');
-  const [use, setUse] = useState<IncomeUse>(entry?.kind === 'income' ? entry.item.use : 'reserve');
+  const [use, setUse] = useState<IncomeUse>(entry?.kind === 'income' ? entry.item.use : 'leisure');
   const [date, setDate] = useState(entry?.item.date ?? initialDate ?? today);
   const [memo, setMemo] = useState(entry?.item.memo ?? '');
   const [saving, setSaving] = useState(false);
@@ -121,7 +121,7 @@ export function EntryDialog({ data, today, entry, initialDate, onSave, onDelete,
           <fieldset>
             <legend className="field-label">더할 곳</legend>
             <div className="chips">
-              {(['reserve', 'living', 'leisure', 'savings'] as const).map((u) => (
+              {(['leisure', 'living', 'savings', 'reserve'] as const).map((u) => (
                 <label key={u} className="chip">
                   <input type="radio" name="use" value={u} checked={u === use} onChange={() => setUse(u)} />
                   <span>{USE_NAMES[u]}</span>
