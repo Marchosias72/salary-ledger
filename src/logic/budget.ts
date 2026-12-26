@@ -178,8 +178,9 @@ export function budgetLimit(plan: Plan, id: string, linked = true): number {
   const budgets = budgetsOf(plan);
   const reserve = plan.categories.find((c) => c.budget === 'remainder');
   const partner = linked ? partnerOf(plan, id) : undefined;
-  const available = partner ? budgets[partner.id] : reserve ? budgets[reserve.id] : Infinity;
-  return budgets[id] + Math.max(0, available);
+  // 짝을 0원까지 줄인 다음에는 예비비에서 가져온다. (setBudget과 같은 순서)
+  const spare = reserve ? Math.max(0, budgets[reserve.id]) : Infinity;
+  return budgets[id] + (partner ? budgets[partner.id] : 0) + spare;
 }
 
 /** 그 달에 적용되는 설정: 그 달 또는 그 이전에 마지막으로 바뀐 설정 */

@@ -267,7 +267,15 @@ describe('예산 조절', () => {
     expect(after('leisure', 200_000)).toMatchObject({ leisure: 200_000, savings: 323_450, reserve: 281_050 });
     expect(after('leisure', 273_450)).toMatchObject({ leisure: 273_450, savings: 250_000, reserve: 281_050 });
     expect(after('leisure', 600_000)).toMatchObject({ leisure: 600_000, savings: 0, reserve: 204_500 });
-    expect(budgetLimit(plan, 'leisure')).toBe(523_450);
+    expect(budgetLimit(plan, 'leisure')).toBe(804_500);
+  });
+
+  it('저축이 0원이어도 예비비가 남아 있으면 생활·여가비를 올릴 수 있다', () => {
+    const noSavings = setBudget(plan, 'savings', 0, false);
+    const reserve = budgetsOf(noSavings).reserve;
+    const limit = budgetLimit(noSavings, 'leisure');
+    expect(limit).toBe(223_450 + reserve);
+    expect(budgetsOf(setBudget(noSavings, 'leisure', limit))).toMatchObject({ savings: 0, reserve: 0 });
   });
 
   it('연동을 끄면 둘 다 예비비와 맞물린다', () => {
@@ -286,7 +294,8 @@ describe('예산 조절', () => {
   });
 
   it('최대 금액까지 올려도 월급을 넘지 않는다', () => {
-    expect(budgetLimit(plan, 'savings')).toBe(523_450);
+    expect(budgetLimit(plan, 'savings')).toBe(804_500);
+    expect(after('savings', budgetLimit(plan, 'savings'))).toMatchObject({ leisure: 0, reserve: 0 });
     expect(budgetLimit(plan, 'food')).toBe(681_050);
     expect(after('food', budgetLimit(plan, 'food')).reserve).toBe(0);
     const over = setBudget(plan, 'food', 900_000);
